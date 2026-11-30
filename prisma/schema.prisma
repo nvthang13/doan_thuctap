@@ -1,0 +1,174 @@
+// Prisma schema cho đồ án Website đặt phòng khách sạn (1 khách sạn, MySQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enum ----------
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum RoomStatus {
+  ACTIVE
+  MAINTENANCE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  ONLINE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+// ---------- Người dùng ----------
+
+model User {
+  id        Int      @id @default(autoincrement())
+  fullName  String   @db.VarChar(255)
+  email     String   @unique @db.VarChar(255)
+  password  String   @db.VarChar(255) // lưu mật khẩu đã hash, không lưu mật khẩu gốc
+  phone     String?  @db.VarChar(20)
+  address   String?  @db.VarChar(255)
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings Booking[]
+  reviews  Review[]
+}
+
+// ---------- Tiện nghi ----------
+
+model Amenity {
+  id   Int     @id @default(autoincrement())
+  name String  @unique @db.VarChar(100)
+  icon String? @db.VarChar(100)
+
+  roomTypes RoomType[] // quan hệ nhiều-nhiều, Prisma tự tạo bảng trung gian
+}
+
+// ---------- Loại phòng (thứ khách nhìn thấy và chọn) ----------
+
+model RoomType {
+  id            Int      @id @default(autoincrement())
+  name          String   @db.VarChar(255)
+  description   String?  @db.Text
+  pricePerNight Decimal  @db.Decimal(12, 0) // VND, không dùng Float cho tiền
+  capacity      Int // số khách tối đa
+  bedType       String?  @db.VarChar(100)
+  areaM2        Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  rooms     Room[]
+  images    RoomImage[]
+  amenities Amenity[]
+  reviews   Review[]
+}
+
+model RoomImage {
+  id         Int    @id @default(autoincrement())
+  url        String @db.VarChar(500) // ảnh nhập bằng URL
+  roomTypeId Int
+
+  roomType RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
+  @@index([roomTypeId])
+}
+
+// ---------- Phòng vật lý ----------
+
+model Room {
+  id         Int        @id @default(autoincrement())
+  roomNumber String     @unique @db.VarChar(20)
+  floor      Int?
+  status     RoomStatus @default(ACTIVE) // chỉ cho biết phòng có dùng được không, KHÔNG phải "đang trống"
+  roomTypeId Int
+
+  roomType RoomType  @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  bookings Booking[]
+
+  @@index([roomTypeId])
+}
+
+// ---------- Đặt phòng ----------
+
+model Booking {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique @db.VarChar(20) // mã đặt phòng hiển thị cho khách
+  userId        Int
+  roomId        Int
+  checkIn       DateTime      @db.Date // chỉ lưu ngày, tránh lệch múi giờ
+  checkOut      DateTime      @db.Date
+  guests        Int
+  pricePerNight Decimal       @db.Decimal(12, 0) // giá tại thời điểm đặt
+  totalPrice    Decimal       @db.Decimal(12, 0)
+  status        BookingStatus @default(PENDING)
+  note          String?       @db.VarChar(500)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  room    Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  payment Payment?
+  review  Review?
+
+  // phục vụ truy vấn kiểm tra trùng lịch
+  @@index([roomId, checkIn, checkOut])
+  @@index([userId])
+}
+
+// ---------- Thanh toán (làm nếu dư thời gian, vẫn tạo bảng sẵn) ----------
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  bookingId Int           @unique
+  method    PaymentMethod
+  amount    Decimal       @db.Decimal(12, 0)
+  status    PaymentStatus @default(PENDING)
+  paidAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+}
+
+// ---------- Đánh giá (làm nếu dư thời gian, vẫn tạo bảng sẵn) ----------
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  bookingId  Int      @unique // mỗi booking đúng 1 đánh giá
+  userId     Int
+  roomTypeId Int
+  rating     Int // 1-5, kiểm tra bằng Zod ở tầng validate
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roomType RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+
+  @@index([roomTypeId])
+  @@index([userId])
+}

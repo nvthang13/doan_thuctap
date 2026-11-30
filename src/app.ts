@@ -1,22 +1,18 @@
 // Nạp thư viện express đã cài trong node_modules
-import express,{Request, Response} from "express";
-
+import express from 'express';
+import webRoutes from './routes/web';
+// Nạp thư viện dotenv để đọc các biến môi trường trong file .env
+import 'dotenv/config';
 // Tạo ứng dụng (server) express
 const app = express();
+const PORT = process.env.PORT || 8080;
 
 // Khi ai đó truy cập địa chỉ "/" thì trả về chuỗi này
-app.get("/", (req: Request, res: Response) => {
-  res.send("Hello World");
-});
-app.get("/about", (req: Request, res: Response) => {
-  res.json({
-    name: "Nguyen Van A",
-    age: 30,
-    job: "Developer"
-  });
-});
 
-// Cho server lắng nghe ở cổng 8080
-app.listen(8080, () => {
-  console.log("Server đang chạy ở http://localhost:8080");
+//config route
+webRoutes(app);
+
+// Lắng nghe các request trên cổng PORT
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
 });

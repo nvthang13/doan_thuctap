@@ -1,0 +1,14 @@
+{
+  // Tự format khi bấm Ctrl + S
+  "editor.formatOnSave": true,
+  // Dùng Prettier làm formatter mặc định
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // Chỉ định rõ cho các loại file đang dùng trong dự án
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[javascriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[css]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[html]": { "editor.defaultFormatter": "esbenp.prettier-vscode" }
+}
