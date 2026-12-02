@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { Alert, Button, Descriptions, Form, Input, Result, Spin } from 'antd';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import ErrorBox from '../../components/ErrorBox';
+import RoomImage from '../../components/RoomImage';
+import { useAuth } from '../../context/AuthContext';
+import { useApi } from '../../hooks/useApi';
+import { createBookingApi } from '../../services/booking.service';
+import { getRoomTypeApi } from '../../services/roomType.service';
+import { formatDate, formatPrice } from '../../utils/format';
+import { countNights, toQueryString } from '../../utils/stay';
+
+// Màn hình sau khi đặt xong
+const BookingSuccess = ({ booking }) => (
+  <Result
+    status="success"
+    title="Đặt phòng thành công"
+    subTitle={`Mã đặt phòng của bạn là ${booking.code}. Khách sạn sẽ sớm xác nhận đơn.`}
+    extra={[
+      <Link to="/my-bookings" key="bookings">
+        <Button type="primary">Xem đơn của tôi</Button>
+      </Link>,
+      <Link to="/" key="home">
+        <Button>Về trang chủ</Button>
+      </Link>,
+    ]}
+  />
+);
+
+const BookingForm = ({ roomTypeId, checkIn, checkOut, guests }) => {
+  const { user } = useAuth();
+  const [booking, setBooking] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const stay = { checkIn, checkOut };
+  const { data: roomType, error } = useApi(getRoomTypeApi, { id: roomTypeId, ...stay });
+
+  const handleSubmit = async ({ note }) => {
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const { data } = await createBookingApi({
+        ...stay,
+        roomTypeId: Number(roomTypeId),
+        guests: Number(guests),
+        note,
+      });
+      setBooking(data);
+    } catch (err) {
+      // Hay gặp nhất: 409, người khác vừa đặt mất phòng cuối cùng
+      setSubmitError(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (booking) return <BookingSuccess booking={booking} />;
+  if (error) return <ErrorBox error={error} />;
+  if (!roomType) return <Spin className="page-spin" size="large" />;
+
+  const nights = countNights(stay);
+
+  return (
+    <>
+      <h1 className="page-title">Xác nhận đặt phòng</h1>
+      <div className="split box-right">
+        <Form layout="vertical" className="panel" onFinish={handleSubmit}>
+          <Descriptions title="Người đặt" column={1} style={{ marginBottom: 16 }}>
+            <Descriptions.Item label="Họ tên">{user.fullName}</Descriptions.Item>
+            <Descriptions.Item label="Email">{user.email}</Descriptions.Item>
+            <Descriptions.Item label="Điện thoại">{user.phone || 'Chưa có'}</Descriptions.Item>
+          </Descriptions>
+          <Form.Item name="note" label="Ghi chú cho khách sạn (không bắt buộc)">
+            <Input.TextArea
+              rows={4}
+              maxLength={500}
+              showCount
+              placeholder="Ví dụ: nhận phòng muộn, cần nôi em bé"
+            />
+          </Form.Item>
+          <Alert
+            type="info"
+            message="Thanh toán tại quầy khi nhận phòng. Bạn có thể hủy đơn trước khi nhận phòng."
+            style={{ margin: '32px 0 16px' }}
+          />
+          {submitError && (
+            <div style={{ marginBottom: 16 }}>
+              <ErrorBox error={submitError} />
+            </div>
+          )}
+          <Button type="primary" size="large" htmlType="submit" loading={isSubmitting}>
+            Xác nhận đặt phòng
+          </Button>
+        </Form>
+
+        <aside className="panel">
+          <RoomImage
+            className="room-card-image"
+            src={roomType.images[0]?.url}
+            alt={roomType.name}
+          />
+          <h2 style={{ margin: '16px 0 8px', fontSize: 18 }}>{roomType.name}</h2>
+          <Descriptions column={1} size="small">
+            <Descriptions.Item label="Nhận phòng">{formatDate(checkIn)}</Descriptions.Item>
+            <Descriptions.Item label="Trả phòng">{formatDate(checkOut)}</Descriptions.Item>
+            <Descriptions.Item label="Số khách">{guests}</Descriptions.Item>
+            <Descriptions.Item label="Giá phòng">
+              {formatPrice(roomType.pricePerNight)} x {nights} đêm
+            </Descriptions.Item>
+          </Descriptions>
+          <div className="total-row">
+            <strong>Tổng cộng</strong>
+            <span className="price">{formatPrice(roomType.pricePerNight * nights)}</span>
+          </div>
+          <Link to={`/rooms/${roomTypeId}?${toQueryString({ ...stay, guests })}`}>
+            Đổi ngày hoặc số khách
+          </Link>
+        </aside>
+      </div>
+    </>
+  );
+};
+
+const BookingPage = () => {
+  const [searchParams] = useSearchParams();
+  const { roomTypeId, checkIn, checkOut, guests = 1 } = Object.fromEntries(searchParams);
+
+  // Ai đó gõ thẳng /booking mà không chọn phòng
+  if (!roomTypeId || !checkIn || !checkOut) return <Navigate to="/rooms" replace />;
+
+  return (
+    <div className="container page">
+      <BookingForm
+        roomTypeId={roomTypeId}
+        checkIn={checkIn}
+        checkOut={checkOut}
+        guests={guests}
+      />
+    </div>
+  );
+};
+
+export default BookingPage;
