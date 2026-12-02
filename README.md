@@ -1,0 +1,91 @@
+# Website đặt phòng khách sạn trực tuyến
+
+Đồ án tốt nghiệp. Hệ thống đặt phòng cho một khách sạn, có 2 vai trò: khách (`USER`) và quản trị viên (`ADMIN`).
+
+- **Backend:** Node.js, Express 5, TypeScript, Prisma, MySQL, Zod, JWT
+- **Frontend:** React 18 (Vite), antd, React Router, Axios
+
+## Cài đặt lần đầu
+
+Cần có sẵn Node.js 22 và MySQL 8 đang chạy.
+
+```bash
+# 1. Backend
+cd backend
+npm install
+cp .env.example .env          # rồi sửa mật khẩu MySQL và điền JWT_SECRET
+npx prisma migrate dev        # tạo database và các bảng
+npx prisma db seed            # nạp dữ liệu mẫu
+
+# 2. Frontend
+cd ../frontend
+npm install
+```
+
+## Chạy hằng ngày
+
+Terminal 1:
+
+```bash
+cd backend
+npm run dev                   # http://localhost:8080
+```
+
+Terminal 2:
+
+```bash
+cd frontend
+npm run dev                   # http://localhost:5173
+```
+
+Tài khoản mẫu:
+
+| Vai trò | Email | Mật khẩu |
+| --- | --- | --- |
+| Admin | admin@hotel.com | 123456 |
+| Khách | khach@hotel.com | 123456 |
+
+## Kiểm tra
+
+```bash
+cd backend
+npm test             # test tự động, dùng database riêng có đuôi _test
+npm run typecheck    # kiểm tra kiểu TypeScript
+
+cd frontend
+npm run lint         # ESLint
+npm run build        # đóng gói bản chạy thật vào dist/
+```
+
+## Cấu trúc
+
+```
+backend/
+  prisma/            schema, migration, dữ liệu mẫu
+  src/
+    routes/          khai báo URL, gắn middleware
+    middleware/      auth (JWT), validate (Zod), errorHandler
+    validators/      schema Zod
+    controllers/     nhận request, trả response
+    services/        nghiệp vụ, gọi Prisma
+    utils/           quy tắc đặt phòng, ngày tháng, JWT
+  tests/             Jest + Supertest
+frontend/
+  src/
+    services/        axios và các hàm gọi API
+    context/         AuthContext (người đang đăng nhập)
+    hooks/           useApi (tải dữ liệu)
+    routes/          router, PrivateRoute, AdminRoute
+    components/      phần giao diện dùng lại
+    pages/           client/ và admin/
+docs/                tài liệu và ảnh chụp màn hình
+```
+
+Đường đi của một request: `routes → middleware → controllers → services → Prisma → MySQL`.
+
+## Tài liệu
+
+- [Danh sách API](docs/api.md)
+- [Cơ sở dữ liệu và thuật toán đặt phòng](docs/database.md)
+- [Use case](docs/use-cases.md)
+- [Test case thủ công](docs/test-cases.md)
