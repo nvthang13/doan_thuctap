@@ -1,0 +1,12 @@
+import axios from './axios';
+
+// Khách
+export const createBookingApi = (values) => axios.post('/bookings', values);
+export const getMyBookingsApi = (params) => axios.get('/bookings', { params });
+export const cancelBookingApi = (id) => axios.patch(`/bookings/${id}/cancel`);
+
+// Admin
+export const getAllBookingsApi = (params) => axios.get('/admin/bookings', { params });
+export const updateBookingStatusApi = (id, status) =>
+  axios.patch(`/admin/bookings/${id}/status`, { status });
+export const getDashboardApi = () => axios.get('/admin/dashboard');
