@@ -1,0 +1,23 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+// Kiểm tra biến môi trường NGAY KHI KHỞI ĐỘNG.
+// Thiếu JWT_SECRET thì dừng luôn với thông báo rõ ràng, tốt hơn là chạy rồi mới lỗi lúc đăng nhập.
+const envSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(8080),
+  DATABASE_URL: z.string({ required_error: 'Thiếu DATABASE_URL' }).min(1, 'Thiếu DATABASE_URL'),
+  JWT_SECRET: z
+    .string({ required_error: 'Thiếu JWT_SECRET' })
+    .min(32, 'JWT_SECRET phải dài ít nhất 32 ký tự'),
+  JWT_EXPIRES_IN: z.string().default('1d'),
+  FRONTEND_URL: z.string().default('http://localhost:5173'),
+});
+
+const result = envSchema.safeParse(process.env);
+
+if (!result.success) {
+  const details = result.error.issues.map((i) => `- ${i.path.join('.')}: ${i.message}`).join('\n');
+  throw new Error(`File .env chưa đúng (xem mẫu ở .env.example):\n${details}`);
+}
+
+export const env = result.data;
