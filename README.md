@@ -85,7 +85,6 @@ docs/                tài liệu và ảnh chụp màn hình
 
 ## Tài liệu
 
-- [Frontend dùng gì và học ở đâu](docs/frontend.md)
 - [Danh sách API](docs/api.md)
 - [Cơ sở dữ liệu và thuật toán đặt phòng](docs/database.md)
 - [Use case](docs/use-cases.md)
