@@ -1,0 +1,46 @@
+import { Spin, Statistic } from 'antd';
+import { Link } from 'react-router-dom';
+import BookingTable from '../../components/BookingTable';
+import ErrorBox from '../../components/ErrorBox';
+import { useApi } from '../../hooks/useApi';
+import { getDashboardApi } from '../../services/booking.service';
+import { formatPrice } from '../../utils/format';
+
+const DashboardPage = () => {
+  const { data, error, reload } = useApi(getDashboardApi);
+
+  if (error) return <ErrorBox error={error} onRetry={reload} />;
+  if (!data) return <Spin className="page-spin" size="large" />;
+
+  const stats = [
+    { title: 'Đơn chờ xác nhận', value: data.pendingBookings },
+    { title: 'Khách nhận phòng hôm nay', value: data.todayCheckIns },
+    { title: 'Khách trả phòng hôm nay', value: data.todayCheckOuts },
+    { title: 'Phòng đang có khách', value: data.occupiedRooms, suffix: `/ ${data.totalRooms}` },
+    { title: 'Phòng bảo trì', value: data.maintenanceRooms },
+    { title: 'Doanh thu tháng này', value: data.monthRevenue, formatter: formatPrice },
+  ];
+
+  return (
+    <>
+      <div className="admin-toolbar">
+        <h1>Tổng quan</h1>
+      </div>
+      <div className="stat-grid">
+        {stats.map((stat) => (
+          <div className="panel" key={stat.title}>
+            <Statistic {...stat} />
+          </div>
+        ))}
+      </div>
+
+      <div className="section-head">
+        <h2>Đơn mới nhất</h2>
+        <Link to="/admin/bookings">Xem tất cả</Link>
+      </div>
+      <BookingTable dataSource={data.recentBookings} pagination={false} />
+    </>
+  );
+};
+
+export default DashboardPage;
