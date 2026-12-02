@@ -1,0 +1,207 @@
+import { randomBytes } from 'crypto';
+import { BookingStatus, Prisma } from '@prisma/client';
+import prisma from '../config/prisma';
+import { AppError } from '../utils/AppError';
+import { canTransition, overlappingBooking } from '../utils/bookingRules';
+import { countNights, formatDateOnly, getToday, parseDateOnly } from '../utils/date';
+import { buildMeta, toSkipTake } from '../utils/pagination';
+import { AuthUser } from '../utils/jwt';
+import { AdminBookingQuery, BookingQuery, CreateBookingInput } from '../validators/booking.validator';
+
+const bookingInclude = {
+  room: {
+    select: {
+      id: true,
+      roomNumber: true,
+      floor: true,
+      roomType: {
+        select: {
+          id: true,
+          name: true,
+          images: { select: { url: true }, orderBy: { id: 'asc' }, take: 1 },
+        },
+      },
+    },
+  },
+  user: { select: { id: true, fullName: true, email: true, phone: true } },
+} satisfies Prisma.BookingInclude;
+
+type BookingRecord = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
+
+// Đổi bản ghi DB thành dạng gọn cho frontend: ngày là chuỗi YYYY-MM-DD, tiền là number
+const formatBooking = ({ room, ...booking }: BookingRecord) => ({
+  ...booking,
+  checkIn: formatDateOnly(booking.checkIn),
+  checkOut: formatDateOnly(booking.checkOut),
+  nights: countNights(booking.checkIn, booking.checkOut),
+  pricePerNight: booking.pricePerNight.toNumber(),
+  totalPrice: booking.totalPrice.toNumber(),
+  room: { id: room.id, roomNumber: room.roomNumber, floor: room.floor },
+  roomType: {
+    id: room.roomType.id,
+    name: room.roomType.name,
+    imageUrl: room.roomType.images[0]?.url ?? null,
+  },
+});
+
+// Mã đặt phòng dạng BK261205-9F3A1C: ngày đặt + 6 ký tự ngẫu nhiên.
+// Không dùng id vì khách có thể đoán được số đơn của khách sạn.
+const generateCode = () => {
+  const date = getToday().slice(2).replaceAll('-', '');
+  return `BK${date}-${randomBytes(3).toString('hex').toUpperCase()}`;
+};
+
+// ĐẶT PHÒNG CHỐNG TRÙNG
+//
+// Vấn đề: còn đúng 1 phòng, A và B bấm đặt cùng lúc. Nếu chỉ "kiểm tra rồi tạo",
+// cả hai cùng thấy phòng trống và cùng tạo được đơn => trùng phòng.
+//
+// Cách giải: gói kiểm tra + tạo trong 1 transaction và KHÓA các phòng thuộc loại đó.
+// Người đến sau phải chờ người trước xong, rồi mới kiểm tra nên thấy đơn vừa tạo.
+const createBooking = async (userId: number, input: CreateBookingInput) => {
+  const checkIn = parseDateOnly(input.checkIn);
+  const checkOut = parseDateOnly(input.checkOut);
+
+  const booking = await prisma.$transaction(
+    async (tx) => {
+      const roomType = await tx.roomType.findUnique({ where: { id: input.roomTypeId } });
+      if (!roomType) throw new AppError(404, 'Không tìm thấy loại phòng');
+      if (input.guests > roomType.capacity) {
+        throw new AppError(400, 'Dữ liệu không hợp lệ', [
+          { field: 'guests', message: `Loại phòng này chỉ ở tối đa ${roomType.capacity} khách` },
+        ]);
+      }
+
+      // Bước 1: khóa mọi phòng đang hoạt động của loại này. FOR UPDATE nghĩa là transaction khác
+      // muốn khóa các dòng này phải đứng chờ tới khi transaction này kết thúc.
+      // Phải viết SQL tay vì Prisma chưa có cú pháp FOR UPDATE.
+      // ${...} ở đây được Prisma truyền thành tham số, không bị SQL injection.
+      // ORDER BY id để mọi transaction khóa theo cùng thứ tự, tránh deadlock.
+      const lockedRooms = await tx.$queryRaw<{ id: number }[]>`
+        SELECT id FROM Room
+        WHERE roomTypeId = ${roomType.id} AND status = 'ACTIVE'
+        ORDER BY id
+        FOR UPDATE`;
+
+      // Bước 2: trong các phòng đã khóa, tìm 1 phòng không có booking nào trùng lịch
+      const freeRoom = await tx.room.findFirst({
+        where: {
+          id: { in: lockedRooms.map((room) => room.id) },
+          bookings: { none: overlappingBooking(checkIn, checkOut) },
+        },
+        orderBy: { id: 'asc' },
+      });
+      if (!freeRoom) {
+        throw new AppError(409, 'Loại phòng này đã hết phòng trong khoảng ngày bạn chọn');
+      }
+
+      // Bước 3: tạo đơn. Giá lấy từ DB và lưu lại tại thời điểm đặt,
+      // sau này admin đổi giá thì đơn cũ không bị ảnh hưởng.
+      const nights = countNights(checkIn, checkOut);
+      return tx.booking.create({
+        data: {
+          code: generateCode(),
+          userId,
+          roomId: freeRoom.id,
+          checkIn,
+          checkOut,
+          guests: input.guests,
+          pricePerNight: roomType.pricePerNight,
+          totalPrice: roomType.pricePerNight.mul(nights),
+          note: input.note || null,
+        },
+        include: bookingInclude,
+      });
+      // Hết hàm => commit và mở khóa. Có lỗi ném ra => rollback và mở khóa.
+    },
+    {
+      // ReadCommitted: sau khi chờ khóa xong, bước 2 đọc được đơn mà người trước VỪA commit.
+      // (Mặc định của MySQL là RepeatableRead: có thể đọc lại ảnh chụp cũ => vẫn trùng.)
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      maxWait: 10_000, // chờ lấy kết nối tối đa 10 giây khi nhiều người đặt cùng lúc
+      timeout: 10_000,
+    },
+  );
+
+  return formatBooking(booking);
+};
+
+const listBookings = async (where: Prisma.BookingWhereInput, page: number, limit: number) => {
+  const [bookings, total] = await Promise.all([
+    prisma.booking.findMany({
+      where,
+      include: bookingInclude,
+      orderBy: { id: 'desc' },
+      ...toSkipTake(page, limit),
+    }),
+    prisma.booking.count({ where }),
+  ]);
+  return { bookings: bookings.map(formatBooking), meta: buildMeta(page, limit, total) };
+};
+
+// Khách: điều kiện userId luôn lấy từ token nên chỉ thấy đơn của mình
+const getMyBookings = async (userId: number, { page, limit, status }: BookingQuery) =>
+  listBookings({ userId, status }, page, limit);
+
+// Admin: xem mọi đơn, tìm theo mã đơn / tên / email khách / số phòng
+const getAllBookings = async ({ page, limit, status, keyword }: AdminBookingQuery) => {
+  const where: Prisma.BookingWhereInput = { status };
+  if (keyword) {
+    where.OR = [
+      { code: { contains: keyword } },
+      { user: { fullName: { contains: keyword } } },
+      { user: { email: { contains: keyword } } },
+      { room: { roomNumber: { contains: keyword } } },
+    ];
+  }
+  return listBookings(where, page, limit);
+};
+
+// Lấy 1 đơn và kiểm tra quyền xem: chủ đơn hoặc admin
+const getBookingById = async (id: number, viewer: AuthUser) => {
+  const booking = await prisma.booking.findUnique({ where: { id }, include: bookingInclude });
+  if (!booking) throw new AppError(404, 'Không tìm thấy đơn đặt phòng');
+  if (viewer.role !== 'ADMIN' && booking.userId !== viewer.id) {
+    throw new AppError(403, 'Bạn không có quyền với đơn đặt phòng này');
+  }
+  return formatBooking(booking);
+};
+
+const changeStatus = async (id: number, from: BookingStatus, to: BookingStatus) => {
+  if (!canTransition(from, to)) {
+    throw new AppError(409, `Không thể chuyển đơn từ ${from} sang ${to}`);
+  }
+
+  // Điều kiện "status: from" để chống 2 người đổi cùng lúc (khách hủy đúng lúc admin check-in):
+  // người chậm hơn sẽ không khớp dòng nào (count = 0).
+  const { count } = await prisma.booking.updateMany({
+    where: { id, status: from },
+    data: { status: to },
+  });
+  if (count === 0) throw new AppError(409, 'Đơn vừa được cập nhật, vui lòng tải lại trang');
+};
+
+const cancelMyBooking = async (id: number, user: AuthUser) => {
+  const booking = await getBookingById(id, user);
+  // Route này chỉ dành cho chủ đơn, admin hủy hộ khách thì dùng route /admin
+  if (booking.userId !== user.id) {
+    throw new AppError(403, 'Bạn không có quyền với đơn đặt phòng này');
+  }
+  await changeStatus(id, booking.status, 'CANCELLED');
+  return getBookingById(id, user);
+};
+
+const updateBookingStatus = async (id: number, status: BookingStatus, admin: AuthUser) => {
+  const booking = await getBookingById(id, admin);
+  await changeStatus(id, booking.status, status);
+  return getBookingById(id, admin);
+};
+
+export {
+  createBooking,
+  getMyBookings,
+  getAllBookings,
+  getBookingById,
+  cancelMyBooking,
+  updateBookingStatus,
+};

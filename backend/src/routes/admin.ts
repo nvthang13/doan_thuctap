@@ -1,0 +1,50 @@
+import express from 'express';
+import * as amenity from '../controllers/amenity.controller';
+import * as booking from '../controllers/booking.controller';
+import * as dashboard from '../controllers/dashboard.controller';
+import * as room from '../controllers/room.controller';
+import * as roomType from '../controllers/roomType.controller';
+import { requireAdmin, requireAuth } from '../middleware/auth';
+import { validate } from '../middleware/validate';
+import { amenityBodySchema } from '../validators/amenity.validator';
+import { adminBookingQuerySchema, updateStatusSchema } from '../validators/booking.validator';
+import { idParamSchema } from '../validators/common.validator';
+import { roomBodySchema, roomQuerySchema } from '../validators/room.validator';
+import { roomTypeBodySchema } from '../validators/roomType.validator';
+
+const router = express.Router();
+
+// Chặn ở ĐẦU router: mọi route bên dưới tự động bắt buộc ADMIN,
+// sau này thêm route mới cũng không thể quên kiểm tra quyền.
+router.use(requireAuth, requireAdmin);
+
+const params = idParamSchema;
+
+router.get('/dashboard', dashboard.getDashboardStats);
+
+// Xem danh sách loại phòng và tiện nghi: dùng chung API công khai ở routes/client.ts
+router.post('/amenities', validate({ body: amenityBodySchema }), amenity.createAmenity);
+router.put('/amenities/:id', validate({ params, body: amenityBodySchema }), amenity.updateAmenity);
+router.delete('/amenities/:id', validate({ params }), amenity.deleteAmenity);
+
+router.post('/room-types', validate({ body: roomTypeBodySchema }), roomType.createRoomType);
+router.put(
+  '/room-types/:id',
+  validate({ params, body: roomTypeBodySchema }),
+  roomType.updateRoomType,
+);
+router.delete('/room-types/:id', validate({ params }), roomType.deleteRoomType);
+
+router.get('/rooms', validate({ query: roomQuerySchema }), room.getRooms);
+router.post('/rooms', validate({ body: roomBodySchema }), room.createRoom);
+router.put('/rooms/:id', validate({ params, body: roomBodySchema }), room.updateRoom);
+router.delete('/rooms/:id', validate({ params }), room.deleteRoom);
+
+router.get('/bookings', validate({ query: adminBookingQuerySchema }), booking.getAllBookings);
+router.patch(
+  '/bookings/:id/status',
+  validate({ params, body: updateStatusSchema }),
+  booking.updateBookingStatus,
+);
+
+export default router;
