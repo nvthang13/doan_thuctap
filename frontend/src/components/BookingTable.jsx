@@ -1,6 +1,6 @@
 import { Descriptions, Table } from 'antd';
 import dayjs from 'dayjs';
-import { formatDateTime, formatGuests, formatPrice, formatStay } from '../utils/format';
+import { formatDateRange, formatDateTime, formatGuests, formatPrice } from '../utils/format';
 import { API_DATE } from '../utils/stay';
 import BookingActions from './BookingActions';
 import BookingStatusTag from './BookingStatusTag';
@@ -48,7 +48,7 @@ const otherColumns = [
       const note = getCheckOutNote(booking);
       return (
         <>
-          {formatStay(booking)}
+          {formatDateRange(booking.checkIn, booking.checkOut)}
           <div className="muted">
             {booking.nights} đêm, {formatGuests(booking)}
           </div>
@@ -96,6 +96,11 @@ const BookingDetails = ({ booking }) => {
     ['Nhận cọc lúc', formatDateTime(booking.depositPaidAt)],
     ['Thu đủ lúc', formatDateTime(booking.paidAt)],
     ['Hoàn cọc lúc', formatDateTime(booking.refundedAt)],
+    [
+      'Khuyến mãi',
+      booking.discountAmount > 0 &&
+        `${booking.promotionName}, giảm ${formatPrice(booking.discountAmount)}`,
+    ],
     ['Ghi chú', booking.note],
   ];
   return (

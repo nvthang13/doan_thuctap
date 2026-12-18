@@ -2,6 +2,7 @@ import {
   AppstoreOutlined,
   CalendarOutlined,
   DashboardOutlined,
+  GiftOutlined,
   HomeOutlined,
   LockOutlined,
   TagsOutlined,
@@ -22,6 +23,11 @@ const MENU_ITEMS = [
     key: '/admin/booked-rooms',
     icon: <LockOutlined />,
     label: <Link to="/admin/booked-rooms">Phòng đang được đặt</Link>,
+  },
+  {
+    key: '/admin/promotions',
+    icon: <GiftOutlined />,
+    label: <Link to="/admin/promotions">Khuyến mãi</Link>,
   },
   {
     key: '/admin/room-types',

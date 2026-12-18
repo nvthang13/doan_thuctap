@@ -11,6 +11,12 @@ const PriceSummary = ({ price, pricePerNight }) => (
       </dt>
       <dd>{formatPrice(price.subtotal)}</dd>
     </div>
+    {price.discountAmount > 0 && (
+      <div>
+        <dt>{price.promotionName}</dt>
+        <dd className="discount">-{formatPrice(price.discountAmount)}</dd>
+      </div>
+    )}
     <div className="price-summary-total">
       <dt>Tổng cộng</dt>
       <dd className="price">{formatPrice(price.totalPrice)}</dd>
