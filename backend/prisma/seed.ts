@@ -58,7 +58,7 @@ const ROOM_TYPES = [
   {
     name: 'Phòng Deluxe',
     description:
-      'Không gian rộng rãi với giường lớn, góc ngồi thư giãn và phòng tắm hiện đại. Lựa chọn được đặt nhiều nhất của khách sạn.',
+      'Không gian rộng rãi với giường lớn, góc ngồi thư giãn và phòng tắm hiện đại. Phù hợp cho kỳ nghỉ của các cặp đôi.',
     pricePerNight: 950000,
     capacity: 2,
     maxAdults: 2,
