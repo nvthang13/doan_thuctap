@@ -251,14 +251,14 @@ const updateBookingStatus = async (id: number, status: BookingStatus, admin: Aut
   return getBookingById(id, admin);
 };
 
-// Admin xác nhận tiền: đã nhận cọc, đã thu đủ, đã hoàn cọc. Mỗi bước lưu lại thời điểm bấm.
+// Admin xác nhận thanh toán: đã nhận cọc, đã thu đủ, đã hoàn cọc. Mỗi bước lưu lại thời điểm bấm.
 const updatePaymentStatus = async (id: number, to: BookingPaymentStatus, admin: AuthUser) => {
   const booking = await getBookingById(id, admin);
   const { status, paymentStatus } = booking;
   if (!canChangePayment(booking, to)) {
     throw new AppError(
       409,
-      `Không thể chuyển tiền từ ${paymentStatus} sang ${to} khi đơn đang ${status}`,
+      `Không thể đổi trạng thái thanh toán từ ${paymentStatus} sang ${to} khi đơn đang ${status}`,
     );
   }
 

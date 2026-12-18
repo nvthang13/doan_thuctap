@@ -1,30 +1,36 @@
 import { useState } from 'react';
-import { Alert, Button, Descriptions, Form, Input, Result, Spin } from 'antd';
+import { Alert, Button, Descriptions, Form, Input, Result, Space, Spin } from 'antd';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import DepositGuide from '../../components/DepositGuide';
 import ErrorBox from '../../components/ErrorBox';
+import PriceSummary from '../../components/PriceSummary';
 import RoomImage from '../../components/RoomImage';
 import { useAuth } from '../../context/AuthContext';
 import { useApi } from '../../hooks/useApi';
 import { createBookingApi } from '../../services/booking.service';
 import { getRoomTypeApi } from '../../services/roomType.service';
 import { formatDate, formatGuests, formatPrice } from '../../utils/format';
-import { countNights, toQueryString } from '../../utils/stay';
+import { toQueryString } from '../../utils/stay';
 
-// Màn hình sau khi đặt xong
+// Màn hình sau khi đặt xong. Số tiền ở đây lấy từ đơn vừa tạo, không phải từ báo giá lúc trước.
 const BookingSuccess = ({ booking }) => (
-  <Result
-    status="success"
-    title="Đặt phòng thành công"
-    subTitle={`Mã đặt phòng của bạn là ${booking.code}. Khách sạn sẽ sớm xác nhận đơn.`}
-    extra={[
-      <Link to="/my-bookings" key="bookings">
+  <div className="booking-success">
+    <Result
+      status="success"
+      title="Đặt phòng thành công"
+      subTitle={`Mã đặt phòng của bạn là ${booking.code}.`}
+      style={{ paddingBottom: 0 }}
+    />
+    {booking.depositAmount > 0 && <DepositGuide booking={booking} />}
+    <Space>
+      <Link to="/my-bookings">
         <Button type="primary">Xem đơn của tôi</Button>
-      </Link>,
-      <Link to="/" key="home">
+      </Link>
+      <Link to="/">
         <Button>Về trang chủ</Button>
-      </Link>,
-    ]}
-  />
+      </Link>
+    </Space>
+  </div>
 );
 
 const BookingForm = ({ roomTypeId, stay, guests }) => {
@@ -58,7 +64,11 @@ const BookingForm = ({ roomTypeId, stay, guests }) => {
   if (error) return <ErrorBox error={error} />;
   if (!roomType) return <Spin className="page-spin" size="large" />;
 
-  const nights = countNights(stay);
+  const { quote } = roomType; // báo giá do backend tính
+  const depositPolicy =
+    quote.depositAmount > 0
+      ? `Khách sạn xác nhận đơn sau khi nhận được ${formatPrice(quote.depositAmount)} tiền cọc. Phần còn lại trả tại quầy khi nhận phòng.`
+      : 'Đơn này không cần đặt cọc.';
 
   return (
     <>
@@ -80,7 +90,8 @@ const BookingForm = ({ roomTypeId, stay, guests }) => {
           </Form.Item>
           <Alert
             type="info"
-            message="Thanh toán tại quầy khi nhận phòng. Bạn có thể hủy đơn trước khi nhận phòng."
+            message={depositPolicy}
+            description="Bạn có thể hủy đơn trước khi nhận phòng và được hoàn lại toàn bộ tiền cọc."
             style={{ margin: '32px 0 16px' }}
           />
           {submitError && (
@@ -104,14 +115,8 @@ const BookingForm = ({ roomTypeId, stay, guests }) => {
             <Descriptions.Item label="Nhận phòng">{formatDate(stay.checkIn)}</Descriptions.Item>
             <Descriptions.Item label="Trả phòng">{formatDate(stay.checkOut)}</Descriptions.Item>
             <Descriptions.Item label="Số khách">{formatGuests(guests)}</Descriptions.Item>
-            <Descriptions.Item label="Giá phòng">
-              {formatPrice(roomType.pricePerNight)} x {nights} đêm
-            </Descriptions.Item>
           </Descriptions>
-          <div className="total-row">
-            <strong>Tổng cộng</strong>
-            <span className="price">{formatPrice(roomType.pricePerNight * nights)}</span>
-          </div>
+          <PriceSummary price={quote} pricePerNight={roomType.pricePerNight} />
           <Link to={`/rooms/${roomTypeId}?${toQueryString({ ...stay, ...guests })}`}>
             Đổi ngày hoặc số khách
           </Link>

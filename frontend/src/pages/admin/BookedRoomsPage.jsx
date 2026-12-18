@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { DatePicker } from 'antd';
 import dayjs from 'dayjs';
-import BookingActions from '../../components/BookingActions';
 import BookingTable from '../../components/BookingTable';
 import BookingTabs from '../../components/BookingTabs';
 import ErrorBox from '../../components/ErrorBox';
@@ -52,13 +51,7 @@ const BookedRoomsPage = () => {
         roomFirst
         dataSource={data}
         loading={isLoading}
-        extraColumns={[
-          {
-            title: 'Thao tác',
-            width: 190,
-            render: (_, booking) => <BookingActions booking={booking} onChanged={reload} />,
-          },
-        ]}
+        onChanged={reload}
         locale={{ emptyText: 'Không có phòng nào đang được đặt trong khoảng ngày này' }}
         pagination={{
           current: page,

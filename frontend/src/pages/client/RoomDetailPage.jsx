@@ -2,18 +2,13 @@ import { CheckOutlined } from '@ant-design/icons';
 import { Alert, Button, Col, Form, Image, InputNumber, Row, Spin } from 'antd';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ErrorBox from '../../components/ErrorBox';
+import PriceSummary from '../../components/PriceSummary';
 import RoomSpecs from '../../components/RoomSpecs';
 import StayRangePicker from '../../components/StayRangePicker';
 import { useApi } from '../../hooks/useApi';
 import { getRoomTypeApi } from '../../services/roomType.service';
 import { formatPrice } from '../../utils/format';
-import {
-  countNights,
-  findCapacityError,
-  rangeToStay,
-  stayToRange,
-  toQueryString,
-} from '../../utils/stay';
+import { findCapacityError, rangeToStay, stayToRange, toQueryString } from '../../utils/stay';
 
 // Khung bên phải: chọn ngày, xem còn phòng không, tính tiền
 const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
@@ -83,11 +78,9 @@ const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
         />
       )}
 
-      {hasDates && !isSoldOut && (
-        <div className="total-row">
-          <span>{countNights(stay)} đêm</span>
-          <span className="price">{formatPrice(roomType.pricePerNight * countNights(stay))}</span>
-        </div>
+      {/* quote: báo giá do backend tính, chỉ có khi đã chọn ngày */}
+      {hasDates && !isSoldOut && roomType.quote && (
+        <PriceSummary price={roomType.quote} pricePerNight={roomType.pricePerNight} />
       )}
 
       <Button

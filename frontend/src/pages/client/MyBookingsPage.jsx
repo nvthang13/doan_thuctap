@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { App, Button, Empty, Pagination, Popconfirm, Select, Spin } from 'antd';
 import { Link } from 'react-router-dom';
 import BookingStatusTag from '../../components/BookingStatusTag';
+import DepositGuide from '../../components/DepositGuide';
 import ErrorBox from '../../components/ErrorBox';
+import PaymentStatusTag from '../../components/PaymentStatusTag';
+import PriceSummary from '../../components/PriceSummary';
 import RoomImage from '../../components/RoomImage';
 import { useApi } from '../../hooks/useApi';
 import { cancelBookingApi, getMyBookingsApi } from '../../services/booking.service';
@@ -10,6 +13,17 @@ import { canCancel, STATUS_OPTIONS } from '../../utils/bookingStatus';
 import { formatDate, formatGuests, formatPrice } from '../../utils/format';
 
 const PAGE_SIZE = 5;
+
+// Đơn đã hủy thì điều khách cần biết là tiền cọc, không phải "còn phải trả bao nhiêu"
+const getRefundNote = ({ paymentStatus, depositAmount }) => {
+  if (paymentStatus === 'DEPOSITED') {
+    return `Khách sạn sẽ hoàn lại ${formatPrice(depositAmount)} tiền cọc cho bạn.`;
+  }
+  if (paymentStatus === 'REFUNDED') {
+    return `Khách sạn đã hoàn lại ${formatPrice(depositAmount)} tiền cọc cho bạn.`;
+  }
+  return 'Đơn bị hủy khi chưa đặt cọc.';
+};
 
 const BookingItem = ({ booking, onCancel }) => (
   <article className="panel booking-item">
@@ -28,12 +42,23 @@ const BookingItem = ({ booking, onCancel }) => (
       {booking.note && <p className="muted">Ghi chú: {booking.note}</p>}
     </div>
     <div className="booking-item-side">
-      <BookingStatusTag status={booking.status} />
-      <span className="price">{formatPrice(booking.totalPrice)}</span>
+      <div>
+        <BookingStatusTag status={booking.status} />
+        <PaymentStatusTag booking={booking} />
+      </div>
+      {booking.status === 'CANCELLED' ? (
+        <p>{getRefundNote(booking)}</p>
+      ) : (
+        <PriceSummary price={booking} pricePerNight={booking.pricePerNight} />
+      )}
       {canCancel(booking.status) && (
         <Popconfirm
           title="Hủy đơn đặt phòng này?"
-          description="Đơn đã hủy không thể khôi phục."
+          description={
+            booking.paymentStatus === 'DEPOSITED'
+              ? `Đơn đã hủy không thể khôi phục. Bạn được hoàn lại ${formatPrice(booking.depositAmount)} tiền cọc.`
+              : 'Đơn đã hủy không thể khôi phục.'
+          }
           okText="Hủy đơn"
           cancelText="Giữ lại"
           okButtonProps={{ danger: true }}
@@ -44,6 +69,9 @@ const BookingItem = ({ booking, onCancel }) => (
         </Popconfirm>
       )}
     </div>
+    {booking.status === 'PENDING' &&
+      booking.paymentStatus === 'UNPAID' &&
+      booking.depositAmount > 0 && <DepositGuide booking={booking} />}
   </article>
 );
 
