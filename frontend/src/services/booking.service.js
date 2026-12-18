@@ -12,3 +12,5 @@ export const getBookedRoomsApi = (params) => axios.get('/admin/booked-rooms', { 
 export const updateBookingStatusApi = (id, status) =>
   axios.patch(`/admin/bookings/${id}/status`, { status });
 export const getDashboardApi = () => axios.get('/admin/dashboard');
+// params: { from, to, includeCancelled }
+export const getRoomStatisticsApi = (params) => axios.get('/admin/statistics/rooms', { params });

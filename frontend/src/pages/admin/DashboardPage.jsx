@@ -3,6 +3,7 @@ import { Spin, Statistic } from 'antd';
 import { Link } from 'react-router-dom';
 import BookingTable from '../../components/BookingTable';
 import ErrorBox from '../../components/ErrorBox';
+import RoomStatistics from '../../components/RoomStatistics';
 import { useApi } from '../../hooks/useApi';
 import { getDashboardApi } from '../../services/booking.service';
 import { formatPrice } from '../../utils/format';
@@ -48,6 +49,8 @@ const DashboardPage = () => {
           ),
         )}
       </div>
+
+      <RoomStatistics />
 
       <div className="section-head">
         <h2>Đơn mới nhất</h2>
