@@ -29,16 +29,19 @@ const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
       </div>
 
       <Form layout="vertical">
-        <Form.Item label="Ngày nhận và trả phòng">
+        {/* Form này không dùng name nên phải tự nối nhãn với ô nhập bằng htmlFor và id */}
+        <Form.Item label="Ngày nhận và trả phòng" htmlFor="stay">
           <StayRangePicker
+            id="stay"
             value={stayToRange(stay)}
             onChange={(range) => onChange(rangeToStay(range))}
           />
         </Form.Item>
         <Row gutter={12}>
           <Col span={12}>
-            <Form.Item label="Người lớn">
+            <Form.Item label="Người lớn" htmlFor="adults">
               <InputNumber
+                id="adults"
                 min={1}
                 max={20}
                 precision={0}
@@ -49,8 +52,9 @@ const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item label="Trẻ em">
+            <Form.Item label="Trẻ em" htmlFor="children">
               <InputNumber
+                id="children"
                 min={0}
                 max={20}
                 precision={0}
