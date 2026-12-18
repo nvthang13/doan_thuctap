@@ -1,6 +1,6 @@
 # Test case thủ công
 
-Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu. Cột "Kết quả" để trống, người kiểm thử tự điền **Đạt** hoặc **Không đạt** kèm ngày.
+Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu **trong ngày kiểm thử** vì ngày của đơn mẫu tính theo ngày nạp. Cột "Kết quả" để trống, người kiểm thử tự điền **Đạt** hoặc **Không đạt** kèm ngày.
 
 "Hôm nay + 3" nghĩa là ngày cách hôm nay 3 ngày.
 
@@ -25,7 +25,7 @@ Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu. Cột "
 | --- | --- | --- | --- |
 | TP01 | Trang chủ, chọn ngày và bấm Tìm phòng | Sang trang danh sách, ô ngày đã điền sẵn | |
 | TP02 | Mở lịch chọn ngày | Không bấm được ngày trong quá khứ | |
-| TP03 | Lọc số khách là 4 | Chỉ hiện loại phòng chứa từ 4 khách | |
+| TP03 | Lọc 2 người lớn và 2 trẻ em | Chỉ hiện Phòng Gia đình và Suite Tổng thống | |
 | TP04 | Lọc giá từ 800.000 đến 2.000.000 | Chỉ hiện loại phòng trong khoảng giá | |
 | TP05 | Nhập giá từ lớn hơn giá đến | Báo lỗi ở ô "Đến" | |
 | TP06 | Sắp xếp giá thấp đến cao | Danh sách đúng thứ tự giá | |
@@ -40,13 +40,68 @@ Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu. Cột "
 | Mã | Các bước | Kết quả mong đợi | Kết quả |
 | --- | --- | --- | --- |
 | DP01 | Chưa đăng nhập, bấm Đặt phòng rồi đăng nhập | Quay lại đúng trang xác nhận, ngày giữ nguyên | |
-| DP02 | Đặt Phòng Standard 2 đêm | Thành công, có mã đơn, tổng tiền 1.100.000 | |
+| DP02 | Đặt Phòng Standard 2 đêm, nhận phòng hôm nay + 20 (ngoài dịp khuyến mãi) | Thành công, có mã đơn, tổng tiền 1.100.000, cọc 330.000 | |
 | DP03 | Mở 2 trình duyệt, 2 tài khoản, cùng đến trang xác nhận Suite Tổng thống cùng ngày, lần lượt bấm xác nhận | Người thứ nhất thành công, người thứ hai bị báo hết phòng | |
 | DP04 | Đặt Suite Tổng thống nhận phòng đúng ngày đơn trước trả phòng | Đặt thành công | |
 | DP05 | Hủy đơn Suite Tổng thống rồi đặt lại đúng ngày đó | Đặt thành công | |
 | DP06 | Postman: gửi `totalPrice: 1` khi đặt | Tổng tiền vẫn do server tính đúng | |
 | DP07 | Postman: gửi ngày nhận trong quá khứ | Trả 400 | |
 | DP08 | Postman: gửi số khách vượt sức chứa | Trả 400 | |
+
+## Người lớn và trẻ em
+
+| Mã | Các bước | Kết quả mong đợi | Kết quả |
+| --- | --- | --- | --- |
+| TE01 | Phòng Gia đình, nhập 3 người lớn | Báo tối đa 2 người lớn, nút Đặt phòng bị khóa | |
+| TE02 | Phòng Gia đình, nhập 2 người lớn và 3 trẻ em | Báo tối đa 4 khách tính cả trẻ em, nút bị khóa | |
+| TE03 | Đặt Phòng Gia đình 2 người lớn và 2 trẻ em | Thành công, đơn ghi "2 người lớn, 2 trẻ em", giá bằng giá 2 người lớn | |
+| TE04 | Postman: đặt phòng với `adults: 0` | Trả 400, báo phải có ít nhất 1 người lớn | |
+| TE05 | Admin nhập số người lớn tối đa lớn hơn số khách tối đa | Báo lỗi ở ô số người lớn tối đa | |
+
+## Đặt cọc
+
+| Mã | Các bước | Kết quả mong đợi | Kết quả |
+| --- | --- | --- | --- |
+| DC01 | Xem giá rồi đặt một phòng | Trang chi tiết, trang xác nhận và "Đơn của tôi" ghi cùng số tiền cọc, bằng 30% tổng tiền | |
+| DC02 | Đặt xong, đọc hướng dẫn đặt cọc | Có số tiền cọc, số tài khoản và nội dung chuyển khoản là mã đơn | |
+| DC03 | Postman: xác nhận đơn phòng 102 (chưa cọc) | Trả 409, "Khách chưa đặt cọc nên chưa thể xác nhận đơn" | |
+| DC04 | Admin bấm lần lượt nút chính của một đơn mới | Đã nhận cọc, Xác nhận, Nhận phòng, Đã thu đủ, Trả phòng. Cuối cùng còn lại 0 | |
+| DC05 | Postman: trả phòng cho đơn phòng 201 (chưa thu đủ) | Trả 409, "Khách chưa thanh toán đủ nên chưa thể trả phòng" | |
+| DC06 | Khách hủy đơn phòng 302 | Hộp xác nhận ghi hoàn 484.500. Đơn hiện "Chờ hoàn cọc" | |
+| DC07 | Admin bấm "Đã hoàn cọc" cho đơn ở DC06 | Đơn hiện "Đã hoàn cọc", không còn nút nào | |
+| DC08 | Lọc đơn theo trạng thái thanh toán "Chưa đặt cọc" | Chỉ hiện đơn chưa cọc | |
+
+## Khuyến mãi dịp lễ
+
+| Mã | Các bước | Kết quả mong đợi | Kết quả |
+| --- | --- | --- | --- |
+| KM01 | Phòng Gia đình, hôm nay + 5, ở 2 đêm | "Nghỉ lễ cùng gia đình" giảm 500.000, tổng 2.200.000, cọc 660.000, còn lại 1.540.000 | |
+| KM02 | Như trên nhưng ở 3 đêm | Chuyển sang "Ưu đãi mùa lễ" giảm 607.500, tổng 3.442.500, cọc 1.032.750 | |
+| KM03 | Phòng Standard, hôm nay + 20, ở 2 đêm | Không có dòng giảm giá | |
+| KM04 | Postman: gửi `discountAmount: 1000000` khi đặt | Tiền giảm vẫn do server tính đúng | |
+| KM05 | Admin tắt "Ưu đãi mùa lễ" | Giá mới không còn giảm, đơn cũ giữ nguyên tiền giảm | |
+| KM06 | Xóa "Ưu đãi mùa lễ" | Báo đã có đơn sử dụng, gợi ý tắt chương trình | |
+| KM07 | Thêm chương trình, bỏ trống tên, mức giảm và thời gian | Báo lỗi dưới từng ô | |
+| KM08 | Thêm chương trình giảm 20% cho riêng Phòng Deluxe, từ hôm nay + 20 đến hôm nay + 25, rồi xem giá trong khoảng đó | Phòng Deluxe giảm 20%, Phòng Standard không giảm | |
+| KM09 | Xem nhãn của 5 chương trình mẫu | Có đủ Đang chạy, Sắp tới, Hết hạn và Đang tắt | |
+
+## Phòng đang được đặt
+
+| Mã | Các bước | Kết quả mong đợi | Kết quả |
+| --- | --- | --- | --- |
+| PD01 | Mở "Phòng đang được đặt" ngay sau khi nạp dữ liệu mẫu | Có 201, 202, 302. Phòng 202 ghi "Trả phòng hôm nay" | |
+| PD02 | Chọn "7 ngày tới" | Thêm 102, 402, 601 | |
+| PD03 | Hủy đơn phòng 402 rồi xem lại 7 ngày tới | Không còn phòng 402 | |
+| PD04 | Bấm thẻ "Phòng đang được đặt" ở Tổng quan | Mở đúng trang này, số trên thẻ khớp số phòng của hôm nay | |
+
+## Thống kê phòng
+
+| Mã | Các bước | Kết quả mong đợi | Kết quả |
+| --- | --- | --- | --- |
+| TH01 | Mở Tổng quan ngay sau khi nạp dữ liệu mẫu | Nhiều nhất: 101 (3 lượt). Ít nhất: 103, 104, 203, 303, 501, 502 (0 lượt) | |
+| TH02 | Bật "Tính cả đơn đã hủy" | Ít nhất còn 103, 104, 203, 303 | |
+| TH03 | Chọn "Tháng này" | Số lượt chỉ tính đơn nhận phòng trong tháng, phòng 0 lượt vẫn có trong bảng | |
+| TH04 | Cho đơn phòng 202 trả phòng rồi mở lại Tổng quan | Doanh thu phòng 202 và thẻ "Doanh thu tháng này" cùng tăng 1.224.000 | |
 
 ## Đơn của tôi
 
@@ -71,9 +126,9 @@ Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu. Cột "
 | QT07 | Thêm phòng trùng số | Báo trùng | |
 | QT08 | Chuyển phòng sang Bảo trì | Số phòng trống ở trang khách giảm 1 | |
 | QT09 | Xóa phòng đã có đơn | Báo không thể xóa | |
-| QT10 | Đơn mới: Xác nhận, Nhận phòng, Trả phòng | Trạng thái đổi đúng từng bước | |
+| QT10 | Đơn đang ở: thử tìm nút Hủy | Không có, khách đã nhận phòng thì không hủy được | |
 | QT11 | Tìm đơn theo mã, theo số phòng | Ra đúng đơn | |
-| QT12 | Xác nhận một đơn rồi mở Tổng quan | Số đơn chờ xác nhận giảm 1 | |
+| QT12 | Nhận cọc và xác nhận một đơn rồi mở Tổng quan | Số đơn chờ xác nhận giảm 1 | |
 
 ## Giao diện
 

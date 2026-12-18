@@ -27,7 +27,13 @@ const DashboardPage = () => {
       to: '/admin/booked-rooms',
     },
     { title: 'Phòng bảo trì', value: data.maintenanceRooms },
-    { title: 'Doanh thu tháng này', value: data.monthRevenue, formatter: formatPrice },
+    // Ghi rõ mốc tính vì bảng thống kê bên dưới xếp đơn theo ngày NHẬN phòng, hai số có thể khác nhau
+    {
+      title: 'Doanh thu tháng này',
+      value: data.monthRevenue,
+      formatter: formatPrice,
+      note: 'Theo ngày trả phòng',
+    },
   ];
 
   return (
@@ -36,7 +42,7 @@ const DashboardPage = () => {
         <h1>Tổng quan</h1>
       </div>
       <div className="stat-grid">
-        {stats.map(({ to, ...stat }) =>
+        {stats.map(({ to, note, ...stat }) =>
           to ? (
             <Link className="panel stat-link" key={stat.title} to={to}>
               <Statistic {...stat} />
@@ -45,6 +51,7 @@ const DashboardPage = () => {
           ) : (
             <div className="panel" key={stat.title}>
               <Statistic {...stat} />
+              {note && <span className="muted">{note}</span>}
             </div>
           ),
         )}

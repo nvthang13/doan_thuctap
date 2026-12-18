@@ -2,7 +2,7 @@ import { BookingPaymentStatus, BookingStatus, DiscountType } from '@prisma/clien
 import { addDays, countNights } from './date';
 
 // Khách phải đặt cọc bao nhiêu phần trăm tổng tiền. Muốn đổi chính sách thì chỉ sửa ở đây.
-export const DEPOSIT_PERCENT = 30;
+const DEPOSIT_PERCENT = 30;
 
 // Phần của một chương trình khuyến mãi cần cho việc tính tiền
 export type PromotionRule = {
@@ -30,7 +30,7 @@ export const countDiscountedNights = (
 };
 
 // TIỀN GIẢM của MỘT chương trình, chỉ tính trên tiền của các đêm rơi vào dịp lễ.
-export const calculateDiscount = (
+const calculateDiscount = (
   promotion: PromotionRule,
   pricePerNight: number,
   checkIn: Date,

@@ -13,7 +13,7 @@ export const STATUS_OPTIONS = Object.entries(BOOKING_STATUS).map(([value, { labe
 }));
 
 // Trạng thái TIỀN của đơn, tách riêng khỏi trạng thái đơn ở trên
-export const PAYMENT_STATUS = {
+const PAYMENT_STATUS = {
   UNPAID: { label: 'Chưa đặt cọc', color: 'orange' },
   DEPOSITED: { label: 'Đã đặt cọc', color: 'blue' },
   PAID: { label: 'Đã thanh toán đủ', color: 'green' },
