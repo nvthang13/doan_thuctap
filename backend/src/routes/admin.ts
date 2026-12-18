@@ -2,6 +2,7 @@ import express from 'express';
 import * as amenity from '../controllers/amenity.controller';
 import * as booking from '../controllers/booking.controller';
 import * as dashboard from '../controllers/dashboard.controller';
+import * as promotion from '../controllers/promotion.controller';
 import * as room from '../controllers/room.controller';
 import * as roomType from '../controllers/roomType.controller';
 import * as statistics from '../controllers/statistics.controller';
@@ -15,6 +16,7 @@ import {
   updateStatusSchema,
 } from '../validators/booking.validator';
 import { idParamSchema } from '../validators/common.validator';
+import { promotionBodySchema, promotionQuerySchema } from '../validators/promotion.validator';
 import { roomBodySchema, roomQuerySchema } from '../validators/room.validator';
 import { roomTypeBodySchema } from '../validators/roomType.validator';
 import { roomStatisticsQuerySchema } from '../validators/statistics.validator';
@@ -51,6 +53,15 @@ router.get('/rooms', validate({ query: roomQuerySchema }), room.getRooms);
 router.post('/rooms', validate({ body: roomBodySchema }), room.createRoom);
 router.put('/rooms/:id', validate({ params, body: roomBodySchema }), room.updateRoom);
 router.delete('/rooms/:id', validate({ params }), room.deleteRoom);
+
+router.get('/promotions', validate({ query: promotionQuerySchema }), promotion.getPromotions);
+router.post('/promotions', validate({ body: promotionBodySchema }), promotion.createPromotion);
+router.put(
+  '/promotions/:id',
+  validate({ params, body: promotionBodySchema }),
+  promotion.updatePromotion,
+);
+router.delete('/promotions/:id', validate({ params }), promotion.deletePromotion);
 
 router.get('/booked-rooms', validate({ query: bookedRoomsQuerySchema }), booking.getBookedRooms);
 

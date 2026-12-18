@@ -4,8 +4,12 @@ import { AppError } from '../utils/AppError';
 import { availableRoom } from '../utils/bookingRules';
 import { parseDateOnly } from '../utils/date';
 import { buildMeta, toSkipTake } from '../utils/pagination';
-import { buildQuote } from '../utils/pricing';
-import { RoomTypeDetailQuery, RoomTypeInput, RoomTypeQuery } from '../validators/roomType.validator';
+import {
+  RoomTypeDetailQuery,
+  RoomTypeInput,
+  RoomTypeQuery,
+} from '../validators/roomType.validator';
+import { getQuote } from './pricing.services';
 
 // Luôn thêm id ở cuối để 2 loại phòng bằng giá không bị đảo chỗ giữa các trang
 const SORT_OPTIONS: Record<RoomTypeQuery['sort'], Prisma.RoomTypeOrderByWithRelationInput[]> = {
@@ -84,11 +88,7 @@ const getRoomTypeById = async (id: number, stay: RoomTypeDetailQuery = {}) => {
     // Đã chọn ngày thì kèm báo giá, tính bằng đúng hàm mà lúc tạo đơn sẽ dùng
     quote:
       checkIn && checkOut
-        ? buildQuote(
-            roomType.pricePerNight.toNumber(),
-            parseDateOnly(checkIn),
-            parseDateOnly(checkOut),
-          )
+        ? await getQuote(prisma, roomType, parseDateOnly(checkIn), parseDateOnly(checkOut))
         : undefined,
   };
 };
@@ -115,10 +115,7 @@ const createRoomType = async ({ amenityIds, imageUrls, ...fields }: RoomTypeInpu
   return getRoomTypeById(id);
 };
 
-const updateRoomType = async (
-  id: number,
-  { amenityIds, imageUrls, ...fields }: RoomTypeInput,
-) => {
+const updateRoomType = async (id: number, { amenityIds, imageUrls, ...fields }: RoomTypeInput) => {
   await assertAmenitiesExist(amenityIds);
 
   // Prisma gói toàn bộ thao tác lồng nhau này trong 1 transaction:

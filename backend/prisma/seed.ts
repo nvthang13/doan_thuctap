@@ -1,11 +1,11 @@
 // Nạp dữ liệu mẫu: npx prisma db seed
 // Chạy lại nhiều lần vẫn an toàn: tài khoản đã có thì giữ nguyên,
-// đã có loại phòng thì bỏ qua phần phòng và đơn mẫu. Script này không xóa gì cả.
+// đã có loại phòng thì bỏ qua phần phòng, khuyến mãi và đơn mẫu. Script này không xóa gì cả.
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { BookingPaymentStatus, BookingStatus, PrismaClient } from '@prisma/client';
+import { BookingPaymentStatus, BookingStatus, Prisma, PrismaClient } from '@prisma/client';
+import { getQuote } from '../src/services/pricing.services';
 import { addDays, getToday, parseDateOnly } from '../src/utils/date';
-import { buildQuote } from '../src/utils/pricing';
 
 const prisma = new PrismaClient();
 
@@ -109,41 +109,92 @@ const ROOM_TYPES = [
   },
 ];
 
-// Đơn mẫu tính theo "hôm nay" để lúc nào demo cũng có số liệu.
-// offset là số ngày so với hôm nay: -3 là 3 ngày trước, 2 là 2 ngày sau.
-// Tổng tiền và tiền cọc không gõ tay mà để buildQuote tính, giống hệt lúc khách đặt thật.
+// ĐƠN MẪU, ngày tính theo "hôm nay" để nạp lúc nào demo cũng có số liệu.
+// Tiền giảm, tổng tiền, tiền cọc không gõ tay mà để getQuote tính, giống hệt lúc khách đặt thật.
 // Phòng 103, 104, 203, 303 cố ý không có đơn nào để demo thống kê "0 lượt đặt".
-type SampleBooking = {
-  room: string;
-  offset: number;
-  nights: number;
-  adults: number;
-  children: number;
-  status: BookingStatus;
-  paymentStatus: BookingPaymentStatus;
-};
+//
+// Cột: phòng | nhận phòng sau mấy ngày (âm là đã qua) | số đêm | người lớn | trẻ em | đơn | tiền
+type SampleBooking = [
+  roomNumber: string,
+  offset: number,
+  nights: number,
+  adults: number,
+  children: number,
+  status: BookingStatus,
+  paymentStatus: BookingPaymentStatus,
+];
 const BOOKINGS: SampleBooking[] = [
   // Phòng 101 được đặt nhiều nhất (3 lượt)
-  { room: '101', offset: -20, nights: 3, adults: 2, children: 0, status: 'COMPLETED', paymentStatus: 'PAID' },
-  { room: '101', offset: -9, nights: 2, adults: 2, children: 0, status: 'COMPLETED', paymentStatus: 'PAID' },
-  { room: '101', offset: -4, nights: 2, adults: 1, children: 1, status: 'COMPLETED', paymentStatus: 'PAID' },
-  { room: '301', offset: -5, nights: 3, adults: 2, children: 0, status: 'COMPLETED', paymentStatus: 'PAID' },
-  { room: '401', offset: -1, nights: 1, adults: 2, children: 2, status: 'COMPLETED', paymentStatus: 'PAID' },
-  { room: '201', offset: -1, nights: 3, adults: 2, children: 0, status: 'CHECKED_IN', paymentStatus: 'DEPOSITED' },
+  ['101', -20, 3, 2, 0, 'COMPLETED', 'PAID'],
+  ['101', -9, 2, 2, 0, 'COMPLETED', 'PAID'],
+  ['101', -4, 2, 1, 1, 'COMPLETED', 'PAID'],
+  ['301', -5, 3, 2, 0, 'COMPLETED', 'PAID'],
+  ['401', -1, 1, 2, 2, 'COMPLETED', 'PAID'],
+  // Đang ở, mới đặt cọc, chưa thu đủ
+  ['201', -1, 3, 2, 0, 'CHECKED_IN', 'DEPOSITED'],
   // Trả phòng hôm nay nhưng khách còn ở: vẫn phải hiện ở mục "đang được đặt"
-  { room: '202', offset: -2, nights: 2, adults: 1, children: 1, status: 'CHECKED_IN', paymentStatus: 'PAID' },
-  { room: '302', offset: 0, nights: 2, adults: 2, children: 0, status: 'CONFIRMED', paymentStatus: 'DEPOSITED' },
-  // Chưa cọc: dùng để demo "chưa đặt cọc thì không xác nhận được đơn"
-  { room: '102', offset: 2, nights: 2, adults: 1, children: 1, status: 'PENDING', paymentStatus: 'UNPAID' },
-  { room: '402', offset: 1, nights: 2, adults: 2, children: 2, status: 'PENDING', paymentStatus: 'DEPOSITED' },
-  // Suite Tổng thống chỉ có 1 phòng: dùng để demo tình huống "hết phòng"
-  { room: '601', offset: 3, nights: 4, adults: 4, children: 2, status: 'CONFIRMED', paymentStatus: 'DEPOSITED' },
+  ['202', -2, 2, 1, 1, 'CHECKED_IN', 'PAID'],
+  // Nhận phòng hôm nay
+  ['302', 0, 2, 2, 0, 'CONFIRMED', 'DEPOSITED'],
+  // Chưa cọc: demo "chưa đặt cọc thì không xác nhận được đơn"
+  ['102', 2, 2, 1, 1, 'PENDING', 'UNPAID'],
+  ['402', 1, 2, 2, 2, 'PENDING', 'DEPOSITED'],
+  // Suite Tổng thống chỉ có 1 phòng: demo tình huống "hết phòng"
+  ['601', 3, 4, 4, 2, 'CONFIRMED', 'DEPOSITED'],
   // Khách hủy sau khi đã cọc: một đơn đang chờ hoàn tiền, một đơn đã hoàn xong
-  { room: '501', offset: 4, nights: 1, adults: 2, children: 1, status: 'CANCELLED', paymentStatus: 'DEPOSITED' },
-  { room: '502', offset: -8, nights: 2, adults: 2, children: 0, status: 'CANCELLED', paymentStatus: 'REFUNDED' },
+  ['501', 4, 1, 2, 1, 'CANCELLED', 'DEPOSITED'],
+  ['502', -8, 2, 2, 0, 'CANCELLED', 'REFUNDED'],
 ];
 
 const dayFromToday = (offset: number) => addDays(parseDateOnly(getToday()), offset);
+
+// KHUYẾN MÃI MẪU, đủ các tình huống: đang chạy, trùng nhau, sắp tới, hết hạn, đang tắt.
+// onlyRoomType: chỉ áp dụng cho loại phòng này, không ghi thì áp dụng cho tất cả.
+type SamplePromotion = Prisma.PromotionCreateInput & { onlyRoomType?: string };
+const PROMOTIONS: SamplePromotion[] = [
+  {
+    name: 'Ưu đãi mùa lễ',
+    discountType: 'PERCENT',
+    discountValue: 15,
+    maxDiscount: 700000,
+    startDate: dayFromToday(-3),
+    endDate: dayFromToday(14),
+  },
+  // Trùng ngày với chương trình trên: demo quy tắc chỉ lấy 1 cái giảm nhiều tiền nhất.
+  // Phòng Gia đình ở 2 đêm thì cái này lợi hơn, ở 3 đêm thì giảm 15% lợi hơn.
+  {
+    name: 'Nghỉ lễ cùng gia đình',
+    discountType: 'FIXED',
+    discountValue: 500000,
+    startDate: dayFromToday(0),
+    endDate: dayFromToday(14),
+    onlyRoomType: 'Phòng Gia đình',
+  },
+  {
+    name: 'Tết Nguyên đán 2027',
+    discountType: 'PERCENT',
+    discountValue: 10,
+    maxDiscount: 1000000,
+    startDate: parseDateOnly('2027-02-04'),
+    endDate: parseDateOnly('2027-02-10'),
+  },
+  {
+    name: 'Quốc khánh 2/9/2026',
+    discountType: 'PERCENT',
+    discountValue: 20,
+    startDate: parseDateOnly('2026-09-01'),
+    endDate: parseDateOnly('2026-09-03'),
+  },
+  // Giảm nhiều nhất nhưng đang tắt nên không được áp dụng
+  {
+    name: 'Khai trương',
+    discountType: 'PERCENT',
+    discountValue: 30,
+    startDate: dayFromToday(-30),
+    endDate: dayFromToday(30),
+    isActive: false,
+  },
+];
 
 // Thời điểm admin bấm nút (9 giờ sáng của ngày đó), nhưng không bao giờ muộn hơn lúc nạp dữ liệu
 const pressedAt = (offset: number) => {
@@ -181,7 +232,7 @@ const main = async () => {
   );
 
   if ((await prisma.roomType.count()) > 0) {
-    console.log('Đã có loại phòng trong database, bỏ qua phần dữ liệu phòng và đơn mẫu.');
+    console.log('Đã có loại phòng trong database, bỏ qua phòng, khuyến mãi và đơn mẫu.');
     return;
   }
 
@@ -197,20 +248,35 @@ const main = async () => {
         amenities: { connect: amenities.map((name) => ({ name })) },
         images: { create: images.map((id) => ({ url: photo(id) })) },
         // Chữ số đầu của số phòng là số tầng
-        rooms: { create: rooms.map((roomNumber) => ({ roomNumber, floor: Number(roomNumber[0]) })) },
+        rooms: {
+          create: rooms.map((roomNumber) => ({ roomNumber, floor: Number(roomNumber[0]) })),
+        },
+      },
+    });
+  }
+
+  // Tạo trước đơn, vì tiền giảm của đơn mẫu được tính từ chính các chương trình này
+  for (const { onlyRoomType, ...promotion } of PROMOTIONS) {
+    const roomType =
+      onlyRoomType && (await prisma.roomType.findFirstOrThrow({ where: { name: onlyRoomType } }));
+    await prisma.promotion.create({
+      data: {
+        ...promotion,
+        appliesToAll: !roomType,
+        roomTypes: roomType ? { connect: { id: roomType.id } } : undefined,
       },
     });
   }
 
   for (const [index, sample] of BOOKINGS.entries()) {
-    const { room: roomNumber, offset, nights, adults, children, status, paymentStatus } = sample;
+    const [roomNumber, offset, nights, adults, children, status, paymentStatus] = sample;
     const room = await prisma.room.findUniqueOrThrow({
       where: { roomNumber },
       include: { roomType: true },
     });
     const checkIn = dayFromToday(offset);
     const checkOut = dayFromToday(offset + nights);
-    const quote = buildQuote(room.roomType.pricePerNight.toNumber(), checkIn, checkOut);
+    const quote = await getQuote(prisma, room.roomType, checkIn, checkOut);
 
     await prisma.booking.create({
       data: {
@@ -223,6 +289,9 @@ const main = async () => {
         adults,
         children,
         pricePerNight: room.roomType.pricePerNight,
+        discountAmount: quote.discountAmount,
+        promotionId: quote.promotionId,
+        promotionName: quote.promotionName,
         totalPrice: quote.totalPrice,
         depositAmount: quote.depositAmount,
         status,

@@ -13,13 +13,14 @@ import {
 import { addDays, countNights, formatDateOnly, getToday, parseDateOnly } from '../utils/date';
 import { buildMeta, toSkipTake } from '../utils/pagination';
 import { AuthUser } from '../utils/jwt';
-import { buildQuote, getRemainingAmount } from '../utils/pricing';
+import { getRemainingAmount } from '../utils/pricing';
 import {
   AdminBookingQuery,
   BookedRoomsQuery,
   BookingQuery,
   CreateBookingInput,
 } from '../validators/booking.validator';
+import { getQuote } from './pricing.services';
 
 const bookingInclude = {
   room: {
@@ -56,6 +57,7 @@ const formatBooking = ({ room, ...booking }: BookingRecord) => {
     nights,
     pricePerNight,
     subtotal: pricePerNight * nights,
+    discountAmount: booking.discountAmount.toNumber(),
     totalPrice,
     depositAmount,
     remainingAmount: getRemainingAmount({ ...booking, totalPrice, depositAmount }),
@@ -120,10 +122,10 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
         throw new AppError(409, 'Loại phòng này đã hết phòng trong khoảng ngày bạn chọn');
       }
 
-      // Bước 3: tạo đơn. Tiền do server tự tính từ giá trong DB, không nhận từ client.
-      // Giá, tổng tiền và tiền cọc được lưu lại tại thời điểm đặt,
-      // sau này admin đổi giá thì đơn cũ không bị ảnh hưởng.
-      const quote = buildQuote(roomType.pricePerNight.toNumber(), checkIn, checkOut);
+      // Bước 3: tạo đơn. Tiền giảm, tổng tiền, tiền cọc do server tự tính, không nhận từ client.
+      // Tất cả được lưu lại tại thời điểm đặt, sau này admin đổi giá phòng
+      // hay sửa, tắt khuyến mãi thì đơn cũ không bị ảnh hưởng.
+      const quote = await getQuote(tx, roomType, checkIn, checkOut);
       return tx.booking.create({
         data: {
           code: generateCode(),
@@ -135,6 +137,9 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
           adults,
           children,
           pricePerNight: roomType.pricePerNight,
+          discountAmount: quote.discountAmount,
+          promotionId: quote.promotionId,
+          promotionName: quote.promotionName,
           totalPrice: quote.totalPrice,
           depositAmount: quote.depositAmount,
           note: input.note || null,

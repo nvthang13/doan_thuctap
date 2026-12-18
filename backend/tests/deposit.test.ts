@@ -46,7 +46,7 @@ describe('Đặt cọc', () => {
     });
 
     const detail = await api.get(`/api/v1/room-types/${roomTypeId}`).query(stay);
-    expect(detail.body.data.quote).toEqual({
+    expect(detail.body.data.quote).toMatchObject({
       nights: 2,
       subtotal: 2000000,
       totalPrice: 2000000,

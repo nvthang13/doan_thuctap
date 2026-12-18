@@ -12,9 +12,7 @@ export const idSchema = z
   .max(MAX_INT, 'Giá trị không hợp lệ');
 
 // Trên URL mọi thứ đều là chuỗi ("5") nên dùng z.coerce để đổi sang số trước khi kiểm tra
-export const idQuerySchema = z.coerce
-  .number({ invalid_type_error: 'Phải là số' })
-  .pipe(idSchema);
+export const idQuerySchema = z.coerce.number({ invalid_type_error: 'Phải là số' }).pipe(idSchema);
 
 export const idParamSchema = z.object({ id: idQuerySchema });
 
