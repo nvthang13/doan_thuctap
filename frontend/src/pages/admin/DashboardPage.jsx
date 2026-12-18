@@ -1,3 +1,4 @@
+import { RightOutlined } from '@ant-design/icons';
 import { Spin, Statistic } from 'antd';
 import { Link } from 'react-router-dom';
 import BookingTable from '../../components/BookingTable';
@@ -17,6 +18,13 @@ const DashboardPage = () => {
     { title: 'Khách nhận phòng hôm nay', value: data.todayCheckIns },
     { title: 'Khách trả phòng hôm nay', value: data.todayCheckOuts },
     { title: 'Phòng đang có khách', value: data.occupiedRooms, suffix: `/ ${data.totalRooms}` },
+    // to: bấm vào thẻ để mở trang chi tiết
+    {
+      title: 'Phòng đang được đặt',
+      value: data.bookedRooms,
+      suffix: `/ ${data.totalRooms}`,
+      to: '/admin/booked-rooms',
+    },
     { title: 'Phòng bảo trì', value: data.maintenanceRooms },
     { title: 'Doanh thu tháng này', value: data.monthRevenue, formatter: formatPrice },
   ];
@@ -27,11 +35,18 @@ const DashboardPage = () => {
         <h1>Tổng quan</h1>
       </div>
       <div className="stat-grid">
-        {stats.map((stat) => (
-          <div className="panel" key={stat.title}>
-            <Statistic {...stat} />
-          </div>
-        ))}
+        {stats.map(({ to, ...stat }) =>
+          to ? (
+            <Link className="panel stat-link" key={stat.title} to={to}>
+              <Statistic {...stat} />
+              <RightOutlined />
+            </Link>
+          ) : (
+            <div className="panel" key={stat.title}>
+              <Statistic {...stat} />
+            </div>
+          ),
+        )}
       </div>
 
       <div className="section-head">

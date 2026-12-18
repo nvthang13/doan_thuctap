@@ -3,6 +3,7 @@ import {
   CalendarOutlined,
   DashboardOutlined,
   HomeOutlined,
+  LockOutlined,
   TagsOutlined,
 } from '@ant-design/icons';
 import { Button, Layout, Menu } from 'antd';
@@ -16,6 +17,11 @@ const MENU_ITEMS = [
     key: '/admin/bookings',
     icon: <CalendarOutlined />,
     label: <Link to="/admin/bookings">Đơn đặt phòng</Link>,
+  },
+  {
+    key: '/admin/booked-rooms',
+    icon: <LockOutlined />,
+    label: <Link to="/admin/booked-rooms">Phòng đang được đặt</Link>,
   },
   {
     key: '/admin/room-types',
@@ -37,7 +43,7 @@ const AdminLayout = () => {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       {/* Màn hình nhỏ hơn 992px thì thanh bên tự thu gọn */}
-      <Layout.Sider breakpoint="lg" collapsedWidth={56}>
+      <Layout.Sider breakpoint="lg" width={230} collapsedWidth={56}>
         <div className="admin-brand">
           <img src="/favicon.svg" alt="" width={24} height={24} />
         </div>
@@ -46,7 +52,7 @@ const AdminLayout = () => {
       <Layout>
         <Layout.Header className="admin-header">
           <Link to="/">Xem trang khách</Link>
-          <span>{user.fullName}</span>
+          <span className="admin-name">{user.fullName}</span>
           <Button onClick={logout}>Đăng xuất</Button>
         </Layout.Header>
         <Layout.Content className="admin-content">

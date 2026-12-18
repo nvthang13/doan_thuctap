@@ -49,6 +49,11 @@ p {
   color: var(--muted);
 }
 
+.warning-text {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 .panel {
   padding: 20px;
   background: var(--surface);
@@ -389,6 +394,7 @@ p {
   justify-content: flex-end;
   gap: 16px;
   padding: 0 24px !important;
+  white-space: nowrap;
   background: var(--surface) !important;
   border-bottom: 1px solid var(--line);
 }
@@ -416,6 +422,19 @@ p {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
   margin-bottom: 28px;
+}
+
+/* Thẻ số liệu bấm được */
+.stat-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 0.2s;
+}
+
+.stat-link:hover {
+  border-color: var(--brand);
 }
 
 .table-thumb {
@@ -491,5 +510,9 @@ p {
 
   .admin-content {
     padding: 16px;
+  }
+
+  .admin-name {
+    display: none;
   }
 }

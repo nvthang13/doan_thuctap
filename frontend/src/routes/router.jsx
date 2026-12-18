@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import AdminLayout from '../components/AdminLayout';
 import ClientLayout from '../components/ClientLayout';
 import AmenityManagePage from '../pages/admin/AmenityManagePage';
+import BookedRoomsPage from '../pages/admin/BookedRoomsPage';
 import BookingManagePage from '../pages/admin/BookingManagePage';
 import DashboardPage from '../pages/admin/DashboardPage';
 import RoomManagePage from '../pages/admin/RoomManagePage';
@@ -50,6 +51,7 @@ const router = createBrowserRouter([
             children: [
               { index: true, element: <DashboardPage /> },
               { path: 'bookings', element: <BookingManagePage /> },
+              { path: 'booked-rooms', element: <BookedRoomsPage /> },
               { path: 'room-types', element: <RoomTypeManagePage /> },
               { path: 'rooms', element: <RoomManagePage /> },
               { path: 'amenities', element: <AmenityManagePage /> },
