@@ -16,8 +16,8 @@ const HomePage = () => {
   });
 
   // Trang chủ không tự tìm, chỉ chuyển điều kiện sang trang danh sách qua URL
-  const handleSearch = ({ range, guests }) => {
-    navigate(`/rooms?${toQueryString({ ...rangeToStay(range), guests })}`);
+  const handleSearch = ({ range, adults, children }) => {
+    navigate(`/rooms?${toQueryString({ ...rangeToStay(range), adults, children })}`);
   };
 
   return (
@@ -31,7 +31,7 @@ const HomePage = () => {
             className="panel hero-search"
             layout="vertical"
             requiredMark={false}
-            initialValues={{ guests: 2 }}
+            initialValues={{ adults: 2, children: 0 }}
             onFinish={handleSearch}
           >
             <Form.Item
@@ -42,11 +42,14 @@ const HomePage = () => {
               <StayRangePicker size="large" />
             </Form.Item>
             <Form.Item
-              name="guests"
-              label="Số khách"
-              rules={[{ required: true, message: 'Nhập số khách' }]}
+              name="adults"
+              label="Người lớn"
+              rules={[{ required: true, message: 'Nhập số người lớn' }]}
             >
               <InputNumber size="large" min={1} max={20} precision={0} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="children" label="Trẻ em">
+              <InputNumber size="large" min={0} max={20} precision={0} style={{ width: '100%' }} />
             </Form.Item>
             <Button type="primary" size="large" htmlType="submit" icon={<SearchOutlined />}>
               Tìm phòng

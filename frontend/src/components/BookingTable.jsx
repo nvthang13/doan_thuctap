@@ -1,6 +1,6 @@
 import { Table } from 'antd';
 import dayjs from 'dayjs';
-import { formatDate, formatPrice } from '../utils/format';
+import { formatDate, formatGuests, formatPrice } from '../utils/format';
 import { API_DATE } from '../utils/stay';
 import BookingStatusTag from './BookingStatusTag';
 
@@ -44,7 +44,7 @@ const otherColumns = [
         <>
           {formatDate(booking.checkIn)} đến {formatDate(booking.checkOut)}
           <div className="muted">
-            {booking.nights} đêm, {booking.guests} khách
+            {booking.nights} đêm, {formatGuests(booking)}
           </div>
           {note && <div className="warning-text">{note}</div>}
         </>
@@ -61,7 +61,7 @@ const otherColumns = [
 
 // Bảng đơn dùng ở 3 trang: Tổng quan (chỉ xem), Đơn đặt phòng và Phòng đang được đặt.
 // roomFirst: danh sách xếp theo phòng nên đưa cột Phòng lên đầu, bỏ cột mã đơn cho gọn.
-const BookingTable = ({ roomFirst = false, extraColumns = [], ...tableProps }) => {
+const BookingTable = ({ roomFirst = false, extraColumns = [], expandable, ...tableProps }) => {
   const firstColumns = roomFirst
     ? [roomColumn, guestColumn]
     : [codeColumn, guestColumn, roomColumn];
@@ -70,6 +70,9 @@ const BookingTable = ({ roomFirst = false, extraColumns = [], ...tableProps }) =
     <Table
       rowKey="id"
       columns={[...firstColumns, ...otherColumns, ...extraColumns]}
+      // antd ngầm hiểu trường "children" của mỗi dòng là các dòng con (bảng dạng cây), còn ở đây
+      // children là số trẻ em. Cho antd tìm dòng con ở một tên khác, nếu không bảng sẽ sập.
+      expandable={{ ...expandable, childrenColumnName: 'nestedRows' }}
       scroll={{ x: 980 }}
       {...tableProps}
     />

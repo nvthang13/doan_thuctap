@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Button, Empty, Form, InputNumber, Pagination, Select, Spin } from 'antd';
+import { Button, Col, Empty, Form, InputNumber, Pagination, Row, Select, Spin } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import ErrorBox from '../../components/ErrorBox';
 import RoomTypeCard from '../../components/RoomTypeCard';
@@ -32,10 +32,10 @@ const RoomListPage = () => {
   const [form] = Form.useForm();
   const queryString = searchParams.toString();
   useEffect(() => {
-    const { guests, minPrice, maxPrice, ...stay } = Object.fromEntries(
+    const { adults, children, minPrice, maxPrice, ...stay } = Object.fromEntries(
       new URLSearchParams(queryString),
     );
-    form.setFieldsValue({ range: stayToRange(stay), guests, minPrice, maxPrice });
+    form.setFieldsValue({ range: stayToRange(stay), adults, children, minPrice, maxPrice });
   }, [form, queryString]);
 
   // Đổi điều kiện lọc thì phải về trang 1, nên không giữ lại page cũ
@@ -45,7 +45,7 @@ const RoomListPage = () => {
 
   const updateUrl = (changes) => setSearchParams(toQueryString({ ...filters, ...changes }));
 
-  const { checkIn, checkOut, guests } = filters;
+  const { checkIn, checkOut, adults, children } = filters;
 
   return (
     <div className="container page">
@@ -55,9 +55,18 @@ const RoomListPage = () => {
           <Form.Item name="range" label="Ngày nhận và trả phòng">
             <StayRangePicker />
           </Form.Item>
-          <Form.Item name="guests" label="Số khách">
-            <InputNumber min={1} max={20} precision={0} style={{ width: '100%' }} />
-          </Form.Item>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="adults" label="Người lớn">
+                <InputNumber min={1} max={20} precision={0} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="children" label="Trẻ em">
+                <InputNumber min={0} max={20} precision={0} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
           <Form.Item name="minPrice" label="Giá mỗi đêm từ">
             <InputNumber {...priceInputProps} addonAfter="₫" style={{ width: '100%' }} />
           </Form.Item>
@@ -108,7 +117,7 @@ const RoomListPage = () => {
                 <RoomTypeCard
                   key={roomType.id}
                   roomType={roomType}
-                  stayQuery={toQueryString({ checkIn, checkOut, guests })}
+                  stayQuery={toQueryString({ checkIn, checkOut, adults, children })}
                   horizontal
                 />
               ))}

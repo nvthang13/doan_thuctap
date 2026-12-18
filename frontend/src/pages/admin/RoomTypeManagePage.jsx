@@ -13,7 +13,7 @@ import {
   getRoomTypesApi,
   updateRoomTypeApi,
 } from '../../services/roomType.service';
-import { formatPrice, priceInputProps } from '../../utils/format';
+import { formatCapacity, formatPrice, priceInputProps } from '../../utils/format';
 
 const PAGE_SIZE = 10;
 
@@ -86,7 +86,7 @@ const RoomTypeManagePage = () => {
     },
     { title: 'Tên loại phòng', dataIndex: 'name' },
     { title: 'Giá mỗi đêm', dataIndex: 'pricePerNight', align: 'right', render: formatPrice },
-    { title: 'Sức chứa', dataIndex: 'capacity', align: 'right' },
+    { title: 'Sức chứa', render: (_, roomType) => formatCapacity(roomType) },
     { title: 'Số phòng', dataIndex: 'totalRooms', align: 'right' },
     {
       title: 'Thao tác',
@@ -163,22 +163,40 @@ const RoomTypeManagePage = () => {
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
+              <Form.Item name="areaM2" label="Diện tích (m²)">
+                <InputNumber min={1} max={1000} precision={0} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="capacity"
-                label="Số khách tối đa"
+                label="Số khách tối đa (cả trẻ em)"
                 rules={[{ required: true, message: 'Vui lòng nhập sức chứa' }]}
               >
                 <InputNumber min={1} max={20} precision={0} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
-              <Form.Item name="bedType" label="Loại giường">
-                <Input maxLength={100} placeholder="1 giường đôi" />
+              <Form.Item
+                name="maxAdults"
+                label="Số người lớn tối đa"
+                dependencies={['capacity']}
+                rules={[
+                  { required: true, message: 'Vui lòng nhập số người lớn tối đa' },
+                  ({ getFieldValue }) => ({
+                    validator: (_, value) =>
+                      value > getFieldValue('capacity')
+                        ? Promise.reject(new Error('Không được lớn hơn số khách tối đa'))
+                        : Promise.resolve(),
+                  }),
+                ]}
+              >
+                <InputNumber min={1} max={20} precision={0} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name="areaM2" label="Diện tích (m²)">
-                <InputNumber min={1} max={1000} precision={0} style={{ width: '100%' }} />
+            <Col span={24}>
+              <Form.Item name="bedType" label="Loại giường">
+                <Input maxLength={100} placeholder="1 giường đôi" />
               </Form.Item>
             </Col>
           </Row>
