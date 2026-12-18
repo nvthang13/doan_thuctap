@@ -7,7 +7,7 @@ import RoomImage from '../../components/RoomImage';
 import { useApi } from '../../hooks/useApi';
 import { cancelBookingApi, getMyBookingsApi } from '../../services/booking.service';
 import { canCancel, STATUS_OPTIONS } from '../../utils/bookingStatus';
-import { formatDate, formatPrice } from '../../utils/format';
+import { formatDate, formatGuests, formatPrice } from '../../utils/format';
 
 const PAGE_SIZE = 5;
 
@@ -23,7 +23,7 @@ const BookingItem = ({ booking, onCancel }) => (
         {formatDate(booking.checkIn)} đến {formatDate(booking.checkOut)} ({booking.nights} đêm)
       </p>
       <p>
-        Phòng {booking.room.roomNumber}, {booking.guests} khách
+        Phòng {booking.room.roomNumber}, {formatGuests(booking)}
       </p>
       {booking.note && <p className="muted">Ghi chú: {booking.note}</p>}
     </div>

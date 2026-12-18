@@ -21,7 +21,7 @@ describe('Tìm phòng', () => {
     await createRoomType(['301'], { name: 'Đắt', pricePerNight: 900000, capacity: 6 });
 
     expect(names(await search({ sort: 'price_asc' }))).toEqual(['Rẻ', 'Vừa', 'Đắt']);
-    expect(names(await search({ sort: 'price_desc', guests: 3 }))).toEqual(['Đắt', 'Vừa']);
+    expect(names(await search({ sort: 'price_desc', adults: 3 }))).toEqual(['Đắt', 'Vừa']);
     expect(names(await search({ minPrice: 400000, maxPrice: 700000 }))).toEqual(['Vừa']);
   });
 
@@ -36,7 +36,7 @@ describe('Tìm phòng', () => {
     const { id } = await createRoomType(['101', '102']);
     const stay = { checkIn: day(5), checkOut: day(7) };
     const book = () =>
-      api.post('/api/v1/bookings').set(userAuth).send({ roomTypeId: id, guests: 1, ...stay });
+      api.post('/api/v1/bookings').set(userAuth).send({ roomTypeId: id, adults: 1, ...stay });
 
     expect((await search(stay)).body.data[0].availableRooms).toBe(2);
     await book();
@@ -134,7 +134,7 @@ describe('Admin CRUD', () => {
     await api
       .post('/api/v1/bookings')
       .set(userAuth)
-      .send({ roomTypeId: standard.id, checkIn: day(1), checkOut: day(2), guests: 1 });
+      .send({ roomTypeId: standard.id, checkIn: day(1), checkOut: day(2), adults: 1 });
 
     const roomId = standard.rooms[0].id;
     expect((await remove(`/rooms/${roomId}`)).status).toBe(409);

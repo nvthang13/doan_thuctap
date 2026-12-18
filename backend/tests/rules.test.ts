@@ -1,4 +1,4 @@
-import { canTransition } from '../src/utils/bookingRules';
+import { canTransition, findCapacityError } from '../src/utils/bookingRules';
 import { countNights, getToday, isValidDateOnly, parseDateOnly } from '../src/utils/date';
 
 // Unit test: chỉ test hàm thuần, không cần database
@@ -39,5 +39,20 @@ describe('Luồng trạng thái đơn', () => {
     expect(canTransition('CHECKED_IN', 'CANCELLED')).toBe(false);
     expect(canTransition('CANCELLED', 'PENDING')).toBe(false);
     expect(canTransition('COMPLETED', 'CANCELLED')).toBe(false);
+  });
+});
+
+describe('Sức chứa', () => {
+  // R3: phòng 3 khách, tối đa 2 người lớn. null nghĩa là ở được, còn lại là ô bị báo lỗi
+  it.each([
+    [1, 0, null],
+    [2, 1, null],
+    [1, 2, null],
+    [3, 0, 'adults'],
+    [2, 2, 'children'],
+    [1, 3, 'children'],
+  ])('%i người lớn + %i trẻ em => %s', (adults, children, expectedField) => {
+    const error = findCapacityError({ capacity: 3, maxAdults: 2 }, adults, children);
+    expect(error?.field ?? null).toBe(expectedField);
   });
 });

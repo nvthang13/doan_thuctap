@@ -1,4 +1,5 @@
 import { BookingStatus, Prisma } from '@prisma/client';
+import { FieldError } from './AppError';
 
 // Một lần đặt không được quá số đêm này (tránh giữ phòng hàng năm trời)
 export const MAX_NIGHTS = 30;
@@ -32,6 +33,31 @@ export const occupyingBooking = (from: Date, to: Date, today: Date): Prisma.Book
   const overlapping = overlappingBooking(from, to);
   const includesToday = from <= today && today < to;
   return includesToday ? { OR: [overlapping, { status: 'CHECKED_IN' }] } : overlapping;
+};
+
+// SỨC CHỨA gồm 2 điều kiện:
+//   - người lớn <= maxAdults
+//   - người lớn + trẻ em <= capacity (trẻ em được dùng chỗ trống của người lớn)
+// Ví dụ phòng 3 khách, tối đa 2 người lớn: nhận 2+1 và 1+2, không nhận 3+0 và 2+2.
+// Trả về lỗi của đúng ô nhập sai, hoặc null nếu ở được.
+export const findCapacityError = (
+  roomType: { capacity: number; maxAdults: number },
+  adults: number,
+  children: number,
+): FieldError | null => {
+  if (adults > roomType.maxAdults) {
+    return {
+      field: 'adults',
+      message: `Loại phòng này chỉ ở tối đa ${roomType.maxAdults} người lớn`,
+    };
+  }
+  if (adults + children > roomType.capacity) {
+    return {
+      field: 'children',
+      message: `Loại phòng này chỉ ở tối đa ${roomType.capacity} khách, tính cả trẻ em`,
+    };
+  }
+  return null;
 };
 
 // Từ trạng thái bên trái chỉ được chuyển sang các trạng thái bên phải (không nhảy cóc)

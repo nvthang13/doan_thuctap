@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useApi } from '../../hooks/useApi';
 import { createBookingApi } from '../../services/booking.service';
 import { getRoomTypeApi } from '../../services/roomType.service';
-import { formatDate, formatPrice } from '../../utils/format';
+import { formatDate, formatGuests, formatPrice } from '../../utils/format';
 import { countNights, toQueryString } from '../../utils/stay';
 
 // Màn hình sau khi đặt xong
@@ -27,13 +27,12 @@ const BookingSuccess = ({ booking }) => (
   />
 );
 
-const BookingForm = ({ roomTypeId, checkIn, checkOut, guests }) => {
+const BookingForm = ({ roomTypeId, stay, guests }) => {
   const { user } = useAuth();
   const [booking, setBooking] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const stay = { checkIn, checkOut };
   const { data: roomType, error } = useApi(getRoomTypeApi, { id: roomTypeId, ...stay });
 
   const handleSubmit = async ({ note }) => {
@@ -43,7 +42,7 @@ const BookingForm = ({ roomTypeId, checkIn, checkOut, guests }) => {
       const { data } = await createBookingApi({
         ...stay,
         roomTypeId: Number(roomTypeId),
-        guests: Number(guests),
+        ...guests,
         note,
       });
       setBooking(data);
@@ -102,9 +101,9 @@ const BookingForm = ({ roomTypeId, checkIn, checkOut, guests }) => {
           />
           <h2 style={{ margin: '16px 0 8px', fontSize: 18 }}>{roomType.name}</h2>
           <Descriptions column={1} size="small">
-            <Descriptions.Item label="Nhận phòng">{formatDate(checkIn)}</Descriptions.Item>
-            <Descriptions.Item label="Trả phòng">{formatDate(checkOut)}</Descriptions.Item>
-            <Descriptions.Item label="Số khách">{guests}</Descriptions.Item>
+            <Descriptions.Item label="Nhận phòng">{formatDate(stay.checkIn)}</Descriptions.Item>
+            <Descriptions.Item label="Trả phòng">{formatDate(stay.checkOut)}</Descriptions.Item>
+            <Descriptions.Item label="Số khách">{formatGuests(guests)}</Descriptions.Item>
             <Descriptions.Item label="Giá phòng">
               {formatPrice(roomType.pricePerNight)} x {nights} đêm
             </Descriptions.Item>
@@ -113,7 +112,7 @@ const BookingForm = ({ roomTypeId, checkIn, checkOut, guests }) => {
             <strong>Tổng cộng</strong>
             <span className="price">{formatPrice(roomType.pricePerNight * nights)}</span>
           </div>
-          <Link to={`/rooms/${roomTypeId}?${toQueryString({ ...stay, guests })}`}>
+          <Link to={`/rooms/${roomTypeId}?${toQueryString({ ...stay, ...guests })}`}>
             Đổi ngày hoặc số khách
           </Link>
         </aside>
@@ -124,7 +123,7 @@ const BookingForm = ({ roomTypeId, checkIn, checkOut, guests }) => {
 
 const BookingPage = () => {
   const [searchParams] = useSearchParams();
-  const { roomTypeId, checkIn, checkOut, guests = 1 } = Object.fromEntries(searchParams);
+  const { roomTypeId, checkIn, checkOut, adults, children } = Object.fromEntries(searchParams);
 
   // Ai đó gõ thẳng /booking mà không chọn phòng
   if (!roomTypeId || !checkIn || !checkOut) return <Navigate to="/rooms" replace />;
@@ -133,9 +132,8 @@ const BookingPage = () => {
     <div className="container page">
       <BookingForm
         roomTypeId={roomTypeId}
-        checkIn={checkIn}
-        checkOut={checkOut}
-        guests={guests}
+        stay={{ checkIn, checkOut }}
+        guests={{ adults: Number(adults) || 1, children: Number(children) || 0 }}
       />
     </div>
   );

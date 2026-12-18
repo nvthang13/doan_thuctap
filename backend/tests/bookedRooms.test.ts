@@ -84,7 +84,7 @@ describe('Phòng đang được đặt', () => {
       [deluxe.id, 5, 9],
       [deluxe.id, 9, 11], // nhận sau ngày cuối: không chiếm
     ]) {
-      const body = { roomTypeId, checkIn: day(from), checkOut: day(to), guests: 1 };
+      const body = { roomTypeId, checkIn: day(from), checkOut: day(to), adults: 1 };
       expect((await api.post('/api/v1/bookings').set(user.auth).send(body)).status).toBe(201);
     }
 
@@ -112,6 +112,8 @@ describe('Phòng đang được đặt', () => {
       checkIn: day(0),
       checkOut: day(2),
       nights: 2,
+      adults: 1,
+      children: 0,
       totalPrice: 1000000,
       status: 'CONFIRMED',
     });

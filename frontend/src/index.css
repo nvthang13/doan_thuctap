@@ -181,7 +181,7 @@ p {
 
 .hero-search {
   display: grid;
-  grid-template-columns: 2fr 1fr auto;
+  grid-template-columns: 2fr 1fr 1fr auto;
   gap: 16px;
   align-items: end;
 }
@@ -485,6 +485,16 @@ p {
   .sticky {
     position: static;
   }
+
+  /* Ô ngày và nút tìm chiếm cả hàng, người lớn và trẻ em đứng cạnh nhau */
+  .hero-search {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-search > :first-child,
+  .hero-search > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 680px) {
@@ -504,7 +514,6 @@ p {
     flex: 1;
   }
 
-  .hero-search,
   .booking-item {
     grid-template-columns: minmax(0, 1fr);
   }

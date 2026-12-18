@@ -16,7 +16,19 @@ export const createBookingSchema = z
     roomTypeId: idSchema,
     checkIn: dateOnlySchema,
     checkOut: dateOnlySchema,
-    guests: z.number().int().min(1, 'Số khách phải từ 1').max(100, 'Số khách không hợp lệ'),
+    // Zod chỉ kiểm tra được từng con số. Tổng khách có vượt sức chứa hay không thì phải biết
+    // khách chọn phòng nào, nên việc đó nằm ở service (findCapacityError).
+    adults: z
+      .number()
+      .int('Phải là số nguyên')
+      .min(1, 'Phải có ít nhất 1 người lớn')
+      .max(20, 'Số người lớn không hợp lệ'),
+    children: z
+      .number()
+      .int('Phải là số nguyên')
+      .min(0, 'Số trẻ em không được âm')
+      .max(20, 'Số trẻ em không hợp lệ')
+      .default(0),
     note: z.string().trim().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
   })
   .superRefine(checkStayDates);

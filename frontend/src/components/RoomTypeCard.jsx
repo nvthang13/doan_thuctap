@@ -4,7 +4,7 @@ import { formatPrice } from '../utils/format';
 import RoomImage from './RoomImage';
 import RoomSpecs from './RoomSpecs';
 
-// stayQuery: chuỗi "checkIn=...&checkOut=..." để sang trang chi tiết vẫn giữ ngày đã chọn
+// stayQuery: chuỗi "checkIn=...&adults=..." để sang trang chi tiết vẫn giữ ngày và số khách đã chọn
 const RoomTypeCard = ({ roomType, stayQuery = '', horizontal = false }) => {
   const { id, name, images, amenities, pricePerNight, availableRooms } = roomType;
 

@@ -33,6 +33,7 @@ const ROOM_TYPES = [
       'Phòng gọn gàng, đủ tiện nghi cho chuyến công tác ngắn ngày hoặc cặp đôi thích khám phá thành phố. Cửa sổ lớn đón ánh sáng tự nhiên.',
     pricePerNight: 550000,
     capacity: 2,
+    maxAdults: 2,
     bedType: '1 giường đôi',
     areaM2: 22,
     amenities: BASIC,
@@ -45,6 +46,7 @@ const ROOM_TYPES = [
       'Hai giường đơn thoải mái, phù hợp cho bạn bè hoặc đồng nghiệp đi cùng nhau. Có bàn làm việc riêng.',
     pricePerNight: 720000,
     capacity: 2,
+    maxAdults: 2,
     bedType: '2 giường đơn',
     areaM2: 26,
     amenities: [...BASIC, 'Tủ lạnh mini', 'Bàn làm việc'],
@@ -57,6 +59,7 @@ const ROOM_TYPES = [
       'Không gian rộng rãi với giường lớn, góc ngồi thư giãn và phòng tắm hiện đại. Lựa chọn được đặt nhiều nhất của khách sạn.',
     pricePerNight: 950000,
     capacity: 2,
+    maxAdults: 2,
     bedType: '1 giường king',
     areaM2: 32,
     amenities: [...COMFORT, 'Ban công'],
@@ -69,6 +72,7 @@ const ROOM_TYPES = [
       'Phòng lớn cho gia đình có trẻ nhỏ, kê được hai giường và vẫn còn chỗ cho bé vui chơi.',
     pricePerNight: 1350000,
     capacity: 4,
+    maxAdults: 2,
     bedType: '2 giường đôi',
     areaM2: 42,
     amenities: [...COMFORT, 'Bồn tắm'],
@@ -81,6 +85,7 @@ const ROOM_TYPES = [
       'Phòng ngủ và phòng khách tách biệt, có máy pha cà phê và bồn tắm. Phù hợp cho kỳ nghỉ dài hoặc tiếp khách.',
     pricePerNight: 2200000,
     capacity: 3,
+    maxAdults: 2,
     bedType: '1 giường king + 1 sofa giường',
     areaM2: 55,
     amenities: [...COMFORT, 'Bồn tắm', 'Ban công', 'Máy pha cà phê'],
@@ -93,6 +98,7 @@ const ROOM_TYPES = [
       'Căn suite duy nhất ở tầng cao nhất với tầm nhìn toàn thành phố, phòng khách, phòng ăn và phòng tắm lớn.',
     pricePerNight: 5500000,
     capacity: 6,
+    maxAdults: 4,
     bedType: '2 giường king',
     areaM2: 110,
     amenities: AMENITIES,
@@ -103,16 +109,32 @@ const ROOM_TYPES = [
 
 // Đơn mẫu tính theo "hôm nay" để lúc nào demo cũng có số liệu.
 // offset là số ngày so với hôm nay: -3 là 3 ngày trước, 2 là 2 ngày sau.
-const BOOKINGS: { room: string; offset: number; nights: number; status: BookingStatus }[] = [
-  { room: '101', offset: -9, nights: 2, status: 'COMPLETED' },
-  { room: '301', offset: -5, nights: 3, status: 'COMPLETED' },
-  { room: '401', offset: -1, nights: 1, status: 'COMPLETED' },
-  { room: '201', offset: -1, nights: 3, status: 'CHECKED_IN' },
-  { room: '302', offset: 0, nights: 2, status: 'CONFIRMED' },
-  { room: '102', offset: 2, nights: 2, status: 'PENDING' },
-  { room: '501', offset: 4, nights: 1, status: 'CANCELLED' },
+// Phòng 103, 104, 203, 303 cố ý không có đơn nào để demo thống kê "0 lượt đặt".
+type SampleBooking = {
+  room: string;
+  offset: number;
+  nights: number;
+  adults: number;
+  children: number;
+  status: BookingStatus;
+};
+const BOOKINGS: SampleBooking[] = [
+  // Phòng 101 được đặt nhiều nhất (3 lượt)
+  { room: '101', offset: -20, nights: 3, adults: 2, children: 0, status: 'COMPLETED' },
+  { room: '101', offset: -9, nights: 2, adults: 2, children: 0, status: 'COMPLETED' },
+  { room: '101', offset: -4, nights: 2, adults: 1, children: 1, status: 'COMPLETED' },
+  { room: '301', offset: -5, nights: 3, adults: 2, children: 0, status: 'COMPLETED' },
+  { room: '401', offset: -1, nights: 1, adults: 2, children: 2, status: 'COMPLETED' },
+  { room: '201', offset: -1, nights: 3, adults: 2, children: 0, status: 'CHECKED_IN' },
+  // Trả phòng hôm nay nhưng khách còn ở: vẫn phải hiện ở mục "đang được đặt"
+  { room: '202', offset: -2, nights: 2, adults: 1, children: 1, status: 'CHECKED_IN' },
+  { room: '302', offset: 0, nights: 2, adults: 2, children: 0, status: 'CONFIRMED' },
+  { room: '102', offset: 2, nights: 2, adults: 1, children: 1, status: 'PENDING' },
+  { room: '402', offset: 1, nights: 2, adults: 2, children: 2, status: 'PENDING' },
   // Suite Tổng thống chỉ có 1 phòng: dùng để demo tình huống "hết phòng"
-  { room: '601', offset: 3, nights: 4, status: 'CONFIRMED' },
+  { room: '601', offset: 3, nights: 4, adults: 4, children: 2, status: 'CONFIRMED' },
+  { room: '501', offset: 4, nights: 1, adults: 2, children: 1, status: 'CANCELLED' },
+  { room: '502', offset: -8, nights: 2, adults: 2, children: 0, status: 'CANCELLED' },
 ];
 
 // Ngày hôm nay theo giờ Việt Nam, cộng thêm số ngày, dạng 00:00 UTC
@@ -174,7 +196,8 @@ const main = async () => {
     });
   }
 
-  for (const [index, { room: roomNumber, offset, nights, status }] of BOOKINGS.entries()) {
+  for (const [index, sample] of BOOKINGS.entries()) {
+    const { room: roomNumber, offset, nights, adults, children, status } = sample;
     const room = await prisma.room.findUniqueOrThrow({
       where: { roomNumber },
       include: { roomType: true },
@@ -186,7 +209,9 @@ const main = async () => {
         roomId: room.id,
         checkIn: dayFromToday(offset),
         checkOut: dayFromToday(offset + nights),
-        guests: room.roomType.capacity,
+        guests: adults + children,
+        adults,
+        children,
         pricePerNight: room.roomType.pricePerNight,
         totalPrice: room.roomType.pricePerNight.mul(nights),
         status,

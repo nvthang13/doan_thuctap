@@ -7,18 +7,24 @@ import StayRangePicker from '../../components/StayRangePicker';
 import { useApi } from '../../hooks/useApi';
 import { getRoomTypeApi } from '../../services/roomType.service';
 import { formatPrice } from '../../utils/format';
-import { countNights, rangeToStay, stayToRange, toQueryString } from '../../utils/stay';
+import {
+  countNights,
+  findCapacityError,
+  rangeToStay,
+  stayToRange,
+  toQueryString,
+} from '../../utils/stay';
 
 // Khung bên phải: chọn ngày, xem còn phòng không, tính tiền
 const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
   const navigate = useNavigate();
   const hasDates = Boolean(stay.checkIn && stay.checkOut);
   const isSoldOut = roomType.availableRooms === 0;
-  const isTooMany = guests > roomType.capacity;
+  const capacityError = findCapacityError(roomType, guests);
 
   // Chưa đăng nhập cũng bấm được: PrivateRoute sẽ đưa qua /login rồi quay lại đúng trang này
   const goToBooking = () =>
-    navigate(`/booking?${toQueryString({ roomTypeId: roomType.id, ...stay, guests })}`);
+    navigate(`/booking?${toQueryString({ roomTypeId: roomType.id, ...stay, ...guests })}`);
 
   return (
     <aside className="panel sticky">
@@ -34,21 +40,37 @@ const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
             onChange={(range) => onChange(rangeToStay(range))}
           />
         </Form.Item>
-        <Form.Item
-          label="Số khách"
-          validateStatus={isTooMany ? 'error' : undefined}
-          help={isTooMany ? `Phòng này ở tối đa ${roomType.capacity} khách` : undefined}
-        >
-          <InputNumber
-            min={1}
-            max={roomType.capacity}
-            precision={0}
-            value={guests}
-            onChange={(value) => onChange({ guests: value ?? 1 })}
-            style={{ width: '100%' }}
-          />
-        </Form.Item>
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item label="Người lớn">
+              <InputNumber
+                min={1}
+                max={20}
+                precision={0}
+                value={guests.adults}
+                onChange={(value) => onChange({ adults: value ?? 1 })}
+                style={{ width: '100%' }}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item label="Trẻ em">
+              <InputNumber
+                min={0}
+                max={20}
+                precision={0}
+                value={guests.children}
+                onChange={(value) => onChange({ children: value ?? 0 })}
+                style={{ width: '100%' }}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
       </Form>
+
+      {capacityError && (
+        <Alert type="error" message={capacityError} style={{ marginBottom: 12 }} />
+      )}
 
       {hasDates && (
         <Alert
@@ -74,7 +96,7 @@ const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
         block
         style={{ marginTop: 12 }}
         loading={isLoading}
-        disabled={!hasDates || isSoldOut || isTooMany}
+        disabled={!hasDates || isSoldOut || Boolean(capacityError)}
         onClick={goToBooking}
       >
         {hasDates ? 'Đặt phòng' : 'Chọn ngày để đặt phòng'}
@@ -91,13 +113,16 @@ const RoomDetailPage = () => {
     checkIn: searchParams.get('checkIn') ?? undefined,
     checkOut: searchParams.get('checkOut') ?? undefined,
   };
-  const guests = Number(searchParams.get('guests')) || 1;
+  const guests = {
+    adults: Number(searchParams.get('adults')) || 1,
+    children: Number(searchParams.get('children')) || 0,
+  };
 
   // Đổi ngày => URL đổi => tự gọi lại API để biết còn phòng không
   const { data: roomType, error, isLoading } = useApi(getRoomTypeApi, { id, ...stay });
 
   const updateStay = (changes) =>
-    setSearchParams(toQueryString({ ...stay, guests, ...changes }), { replace: true });
+    setSearchParams(toQueryString({ ...stay, ...guests, ...changes }), { replace: true });
 
   if (error) {
     return (

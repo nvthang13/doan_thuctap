@@ -1,6 +1,6 @@
 import axios from './axios';
 
-// params: { checkIn, checkOut, guests, minPrice, maxPrice, sort, page, limit }
+// params: { checkIn, checkOut, adults, children, minPrice, maxPrice, sort, page, limit }
 export const getRoomTypesApi = (params) => axios.get('/room-types', { params });
 
 // Truyền thêm checkIn, checkOut thì backend trả kèm số phòng còn trống
