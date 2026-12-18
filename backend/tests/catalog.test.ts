@@ -36,7 +36,10 @@ describe('Tìm phòng', () => {
     const { id } = await createRoomType(['101', '102']);
     const stay = { checkIn: day(5), checkOut: day(7) };
     const book = () =>
-      api.post('/api/v1/bookings').set(userAuth).send({ roomTypeId: id, adults: 1, ...stay });
+      api
+        .post('/api/v1/bookings')
+        .set(userAuth)
+        .send({ roomTypeId: id, adults: 1, ...stay });
 
     expect((await search(stay)).body.data[0].availableRooms).toBe(2);
     await book();
@@ -102,7 +105,9 @@ describe('Admin CRUD', () => {
   it('loại phòng: từ chối giá âm, link ảnh lạ, tiện nghi không tồn tại', async () => {
     const body = { name: 'X', pricePerNight: 100000, capacity: 2 };
     expect((await post('/room-types', { ...body, pricePerNight: -1 })).status).toBe(400);
-    expect((await post('/room-types', { ...body, imageUrls: ['javascript:alert(1)'] })).status).toBe(400);
+    expect(
+      (await post('/room-types', { ...body, imageUrls: ['javascript:alert(1)'] })).status,
+    ).toBe(400);
     expect((await post('/room-types', { ...body, amenityIds: [999999] })).status).toBe(400);
   });
 

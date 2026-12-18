@@ -63,9 +63,7 @@ const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
         </Row>
       </Form>
 
-      {capacityError && (
-        <Alert type="error" message={capacityError} style={{ marginBottom: 12 }} />
-      )}
+      {capacityError && <Alert type="error" message={capacityError} style={{ marginBottom: 12 }} />}
 
       {hasDates && (
         <Alert
@@ -137,15 +135,17 @@ const RoomDetailPage = () => {
         <div className="stack">
           <Image.PreviewGroup>
             <div className="gallery">
-              {(roomType.images.length > 0 ? roomType.images : [{ id: 0, url: '' }]).map((image) => (
-                <Image
-                  key={image.id}
-                  src={image.url || '/room-placeholder.svg'}
-                  fallback="/room-placeholder.svg"
-                  alt={roomType.name}
-                  width="100%"
-                />
-              ))}
+              {(roomType.images.length > 0 ? roomType.images : [{ id: 0, url: '' }]).map(
+                (image) => (
+                  <Image
+                    key={image.id}
+                    src={image.url || '/room-placeholder.svg'}
+                    fallback="/room-placeholder.svg"
+                    alt={roomType.name}
+                    width="100%"
+                  />
+                ),
+              )}
             </div>
           </Image.PreviewGroup>
 

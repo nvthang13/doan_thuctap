@@ -2,6 +2,7 @@
   --brand: #14506b;
   --brand-dark: #0d3a4f;
   --accent: #b3590d;
+  --success: #2c7a45;
   --muted: #5c6f78;
   --line: #dde5e8;
   --surface: #ffffff;
@@ -89,6 +90,11 @@ p {
   margin: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.price-summary .discount {
+  color: var(--success);
+  font-weight: 600;
 }
 
 .price-summary .price-summary-total {

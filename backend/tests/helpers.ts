@@ -23,6 +23,7 @@ export const resetDatabase = async () => {
   if (!name.endsWith('_test')) throw new Error(`Từ chối xóa dữ liệu của database "${name}"`);
 
   await prisma.booking.deleteMany();
+  await prisma.promotion.deleteMany();
   await prisma.room.deleteMany();
   await prisma.roomType.deleteMany();
   await prisma.amenity.deleteMany();

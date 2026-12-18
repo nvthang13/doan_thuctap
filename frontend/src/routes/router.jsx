@@ -5,6 +5,7 @@ import AmenityManagePage from '../pages/admin/AmenityManagePage';
 import BookedRoomsPage from '../pages/admin/BookedRoomsPage';
 import BookingManagePage from '../pages/admin/BookingManagePage';
 import DashboardPage from '../pages/admin/DashboardPage';
+import PromotionManagePage from '../pages/admin/PromotionManagePage';
 import RoomManagePage from '../pages/admin/RoomManagePage';
 import RoomTypeManagePage from '../pages/admin/RoomTypeManagePage';
 import BookingPage from '../pages/client/BookingPage';
@@ -52,6 +53,7 @@ const router = createBrowserRouter([
               { index: true, element: <DashboardPage /> },
               { path: 'bookings', element: <BookingManagePage /> },
               { path: 'booked-rooms', element: <BookedRoomsPage /> },
+              { path: 'promotions', element: <PromotionManagePage /> },
               { path: 'room-types', element: <RoomTypeManagePage /> },
               { path: 'rooms', element: <RoomManagePage /> },
               { path: 'amenities', element: <AmenityManagePage /> },

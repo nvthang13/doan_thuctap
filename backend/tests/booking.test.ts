@@ -41,15 +41,18 @@ describe('Đặt phòng', () => {
 
   it('bỏ qua giá tiền do client tự gửi lên', async () => {
     const roomType = await createRoomType(['101'], { pricePerNight: 500000 });
-    const res = await api.post('/api/v1/bookings').set(user.auth).send({
-      roomTypeId: roomType.id,
-      checkIn: day(1),
-      checkOut: day(2),
-      adults: 1,
-      totalPrice: 1,
-      pricePerNight: 1,
-      userId: admin.id,
-    });
+    const res = await api
+      .post('/api/v1/bookings')
+      .set(user.auth)
+      .send({
+        roomTypeId: roomType.id,
+        checkIn: day(1),
+        checkOut: day(2),
+        adults: 1,
+        totalPrice: 1,
+        pricePerNight: 1,
+        userId: admin.id,
+      });
     expect(res.body.data.totalPrice).toBe(500000);
     expect(res.body.data.userId).toBe(user.id);
   });

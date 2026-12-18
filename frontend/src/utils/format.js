@@ -11,10 +11,10 @@ export const formatDate = (value) => dayjs(value).format('DD/MM/YYYY');
 // "2026-12-05T02:30:00.000Z" -> "09:30 05/12/2026" theo giờ máy người xem, chưa có thì trả null
 export const formatDateTime = (value) => (value ? dayjs(value).format('HH:mm DD/MM/YYYY') : null);
 
-// Khoảng ngày ở viết gọn cho bảng: "17/12 đến 20/12/2026". Qua năm mới thì ghi đủ cả 2 năm.
-export const formatStay = ({ checkIn, checkOut }) => {
-  const isSameYear = checkIn.slice(0, 4) === checkOut.slice(0, 4);
-  return `${dayjs(checkIn).format(isSameYear ? 'DD/MM' : 'DD/MM/YYYY')} đến ${formatDate(checkOut)}`;
+// Khoảng ngày viết gọn cho bảng: "17/12 đến 20/12/2026". Qua năm mới thì ghi đủ cả 2 năm.
+export const formatDateRange = (from, to) => {
+  const isSameYear = from.slice(0, 4) === to.slice(0, 4);
+  return `${dayjs(from).format(isSameYear ? 'DD/MM' : 'DD/MM/YYYY')} đến ${formatDate(to)}`;
 };
 
 // { adults: 2, children: 1 } -> "2 người lớn, 1 trẻ em"

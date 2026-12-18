@@ -29,5 +29,7 @@ export const findCapacityError = ({ capacity, maxAdults }, { adults, children })
 // Bỏ các ô để trống rồi ghép thành chuỗi query
 export const toQueryString = (values) =>
   new URLSearchParams(
-    Object.entries(values).filter(([, value]) => value !== undefined && value !== null && value !== ''),
+    Object.entries(values).filter(
+      ([, value]) => value !== undefined && value !== null && value !== '',
+    ),
   ).toString();

@@ -79,7 +79,9 @@ const RoomListPage = () => {
                 validator: (_, value) => {
                   const minPrice = getFieldValue('minPrice');
                   const isWrong = value && minPrice && Number(value) < Number(minPrice);
-                  return isWrong ? Promise.reject(new Error('Phải lớn hơn giá từ')) : Promise.resolve();
+                  return isWrong
+                    ? Promise.reject(new Error('Phải lớn hơn giá từ'))
+                    : Promise.resolve();
                 },
               }),
             ]}

@@ -16,7 +16,11 @@ beforeEach(async () => {
 });
 afterAll(() => prisma.$disconnect());
 
-const getRows = (query: object = {}) => api.get(URL).set(admin.auth).query({ limit: 100, ...query });
+const getRows = (query: object = {}) =>
+  api
+    .get(URL)
+    .set(admin.auth)
+    .query({ limit: 100, ...query });
 const roomNumbers = (res: { body: { data: Row[] } }) => res.body.data.map((x) => x.room.roomNumber);
 
 // Tạo các phòng 101, 102... mỗi phòng đúng 1 đơn [ngày nhận, ngày trả, trạng thái]
