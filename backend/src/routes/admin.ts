@@ -7,7 +7,11 @@ import * as roomType from '../controllers/roomType.controller';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { amenityBodySchema } from '../validators/amenity.validator';
-import { adminBookingQuerySchema, updateStatusSchema } from '../validators/booking.validator';
+import {
+  adminBookingQuerySchema,
+  bookedRoomsQuerySchema,
+  updateStatusSchema,
+} from '../validators/booking.validator';
 import { idParamSchema } from '../validators/common.validator';
 import { roomBodySchema, roomQuerySchema } from '../validators/room.validator';
 import { roomTypeBodySchema } from '../validators/roomType.validator';
@@ -39,6 +43,8 @@ router.get('/rooms', validate({ query: roomQuerySchema }), room.getRooms);
 router.post('/rooms', validate({ body: roomBodySchema }), room.createRoom);
 router.put('/rooms/:id', validate({ params, body: roomBodySchema }), room.updateRoom);
 router.delete('/rooms/:id', validate({ params }), room.deleteRoom);
+
+router.get('/booked-rooms', validate({ query: bookedRoomsQuerySchema }), booking.getBookedRooms);
 
 router.get('/bookings', validate({ query: adminBookingQuerySchema }), booking.getAllBookings);
 router.patch(

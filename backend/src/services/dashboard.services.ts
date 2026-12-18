@@ -1,5 +1,6 @@
 import prisma from '../config/prisma';
-import { getToday, parseDateOnly } from '../utils/date';
+import { occupyingBooking } from '../utils/bookingRules';
+import { addDays, getToday, parseDateOnly } from '../utils/date';
 import { getAllBookings } from './booking.services';
 
 const getDashboard = async () => {
@@ -17,6 +18,7 @@ const getDashboard = async () => {
     totalRooms,
     maintenanceRooms,
     occupiedRooms,
+    bookedRooms,
     pendingBookings,
     todayCheckIns,
     todayCheckOuts,
@@ -28,6 +30,10 @@ const getDashboard = async () => {
     prisma.room.count({ where: { status: 'MAINTENANCE' } }),
     // Phòng đang có khách ở = đã check-in và chưa trả phòng
     prisma.room.count({ where: { bookings: { some: { status: 'CHECKED_IN' } } } }),
+    // Phòng đang được đặt hôm nay: cùng điều kiện với API /admin/booked-rooms
+    prisma.room.count({
+      where: { bookings: { some: occupyingBooking(today, addDays(today, 1), today) } },
+    }),
     prisma.booking.count({ where: { status: 'PENDING' } }),
     prisma.booking.count({ where: { checkIn: today, status: { in: ['PENDING', 'CONFIRMED'] } } }),
     prisma.booking.count({ where: { checkOut: today, status: 'CHECKED_IN' } }),
@@ -44,6 +50,7 @@ const getDashboard = async () => {
     totalRooms,
     maintenanceRooms,
     occupiedRooms,
+    bookedRooms,
     pendingBookings,
     todayCheckIns,
     todayCheckOuts,

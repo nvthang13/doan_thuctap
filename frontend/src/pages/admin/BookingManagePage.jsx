@@ -1,63 +1,16 @@
 import { useState } from 'react';
-import { App, Button, Input, Popconfirm, Select, Space } from 'antd';
+import { Input, Select, Space } from 'antd';
+import BookingActions from '../../components/BookingActions';
 import BookingTable from '../../components/BookingTable';
+import BookingTabs from '../../components/BookingTabs';
 import ErrorBox from '../../components/ErrorBox';
 import { useApi } from '../../hooks/useApi';
-import { getAllBookingsApi, updateBookingStatusApi } from '../../services/booking.service';
-import { canCancel, NEXT_STEP, STATUS_OPTIONS } from '../../utils/bookingStatus';
+import { getAllBookingsApi } from '../../services/booking.service';
+import { STATUS_OPTIONS } from '../../utils/bookingStatus';
 
 const BookingManagePage = () => {
-  const { message } = App.useApp();
   const [query, setQuery] = useState({ page: 1, limit: 10 });
   const { data, meta, error, isLoading, reload } = useApi(getAllBookingsApi, query);
-
-  const changeStatus = async (id, status) => {
-    try {
-      const res = await updateBookingStatusApi(id, status);
-      message.success(res.message);
-    } catch (err) {
-      message.error(err.message);
-    }
-    reload();
-  };
-
-  const actionColumn = {
-    title: 'Thao tác',
-    width: 190,
-    render: (_, { id, code, status }) => {
-      const next = NEXT_STEP[status];
-      return (
-        <Space>
-          {next && (
-            <Popconfirm
-              title={`${next.label} cho đơn ${code}?`}
-              okText="Đồng ý"
-              cancelText="Không"
-              onConfirm={() => changeStatus(id, next.status)}
-            >
-              <Button size="small" type="primary">
-                {next.label}
-              </Button>
-            </Popconfirm>
-          )}
-          {canCancel(status) && (
-            <Popconfirm
-              title={`Hủy đơn ${code}?`}
-              description="Đơn đã hủy không thể khôi phục."
-              okText="Hủy đơn"
-              cancelText="Không"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => changeStatus(id, 'CANCELLED')}
-            >
-              <Button size="small" danger>
-                Hủy
-              </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      );
-    },
-  };
 
   return (
     <>
@@ -81,12 +34,19 @@ const BookingManagePage = () => {
           />
         </Space>
       </div>
+      <BookingTabs />
 
       {error && <ErrorBox error={error} onRetry={reload} />}
       <BookingTable
         dataSource={data}
         loading={isLoading}
-        extraColumns={[actionColumn]}
+        extraColumns={[
+          {
+            title: 'Thao tác',
+            width: 190,
+            render: (_, booking) => <BookingActions booking={booking} onChanged={reload} />,
+          },
+        ]}
         // Bấm mũi tên đầu dòng để xem ghi chú, chỉ hiện với đơn có ghi chú
         expandable={{
           expandedRowRender: (booking) => `Ghi chú: ${booking.note}`,

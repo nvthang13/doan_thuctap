@@ -7,6 +7,8 @@ export const cancelBookingApi = (id) => axios.patch(`/bookings/${id}/cancel`);
 
 // Admin
 export const getAllBookingsApi = (params) => axios.get('/admin/bookings', { params });
+// params: { from, to, page, limit }
+export const getBookedRoomsApi = (params) => axios.get('/admin/booked-rooms', { params });
 export const updateBookingStatusApi = (id, status) =>
   axios.patch(`/admin/bookings/${id}/status`, { status });
 export const getDashboardApi = () => axios.get('/admin/dashboard');

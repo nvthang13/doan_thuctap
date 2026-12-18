@@ -2,11 +2,16 @@ import { randomBytes } from 'crypto';
 import { BookingStatus, Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
 import { AppError } from '../utils/AppError';
-import { canTransition, overlappingBooking } from '../utils/bookingRules';
-import { countNights, formatDateOnly, getToday, parseDateOnly } from '../utils/date';
+import { canTransition, occupyingBooking, overlappingBooking } from '../utils/bookingRules';
+import { addDays, countNights, formatDateOnly, getToday, parseDateOnly } from '../utils/date';
 import { buildMeta, toSkipTake } from '../utils/pagination';
 import { AuthUser } from '../utils/jwt';
-import { AdminBookingQuery, BookingQuery, CreateBookingInput } from '../validators/booking.validator';
+import {
+  AdminBookingQuery,
+  BookedRoomsQuery,
+  BookingQuery,
+  CreateBookingInput,
+} from '../validators/booking.validator';
 
 const bookingInclude = {
   room: {
@@ -126,12 +131,17 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
   return formatBooking(booking);
 };
 
-const listBookings = async (where: Prisma.BookingWhereInput, page: number, limit: number) => {
+const listBookings = async (
+  where: Prisma.BookingWhereInput,
+  page: number,
+  limit: number,
+  orderBy: Prisma.BookingOrderByWithRelationInput[] = [{ id: 'desc' }],
+) => {
   const [bookings, total] = await Promise.all([
     prisma.booking.findMany({
       where,
       include: bookingInclude,
-      orderBy: { id: 'desc' },
+      orderBy,
       ...toSkipTake(page, limit),
     }),
     prisma.booking.count({ where }),
@@ -155,6 +165,18 @@ const getAllBookings = async ({ page, limit, status, keyword }: AdminBookingQuer
     ];
   }
   return listBookings(where, page, limit);
+};
+
+// Admin: các đơn đang giữ phòng trong khoảng ngày, xếp theo số phòng. Mặc định là hôm nay.
+const getBookedRooms = async ({ from, to, page, limit }: BookedRoomsQuery) => {
+  const today = getToday();
+  const where = occupyingBooking(
+    parseDateOnly(from ?? today),
+    // Người dùng chọn "đến ngày 20" là muốn xem cả ngày 20, còn hàm nhận khoảng [from, to)
+    addDays(parseDateOnly(to ?? today), 1),
+    parseDateOnly(today),
+  );
+  return listBookings(where, page, limit, [{ room: { roomNumber: 'asc' } }, { checkIn: 'asc' }]);
 };
 
 // Lấy 1 đơn và kiểm tra quyền xem: chủ đơn hoặc admin
@@ -201,6 +223,7 @@ export {
   createBooking,
   getMyBookings,
   getAllBookings,
+  getBookedRooms,
   getBookingById,
   cancelMyBooking,
   updateBookingStatus,

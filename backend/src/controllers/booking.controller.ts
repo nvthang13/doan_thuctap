@@ -34,6 +34,11 @@ export const getAllBookings: RequestHandler = async (_req, res) => {
   sendSuccess(res, bookings, { meta });
 };
 
+export const getBookedRooms: RequestHandler = async (_req, res) => {
+  const { bookings, meta } = await bookingService.getBookedRooms(res.locals.query);
+  sendSuccess(res, bookings, { meta });
+};
+
 export const updateBookingStatus: RequestHandler = async (_req, res) => {
   const { user, params, body } = res.locals;
   const booking = await bookingService.updateBookingStatus(params.id, body.status, user);

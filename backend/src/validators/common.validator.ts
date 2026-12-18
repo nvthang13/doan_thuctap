@@ -27,6 +27,27 @@ export const dateOnlySchema = z
   .string()
   .refine(isValidDateOnly, 'Ngày không hợp lệ, định dạng đúng là YYYY-MM-DD');
 
+// Khoảng ngày để admin XEM số liệu. Khác checkStayDates ở 2 điểm:
+// được chọn ngày quá khứ, và "to" tính cả ngày đó (từ 18 đến 18 là xem 1 ngày).
+export const dateRangeShape = {
+  from: dateOnlySchema.optional(),
+  to: dateOnlySchema.optional(),
+};
+
+export const checkDateRange = (
+  range: { from?: string; to?: string },
+  ctx: z.RefinementCtx,
+): void => {
+  const { from, to } = range;
+  const addError = (field: string, message: string) =>
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message });
+
+  if (Boolean(from) !== Boolean(to)) {
+    addError(from ? 'to' : 'from', 'Phải chọn cả từ ngày và đến ngày');
+  }
+  if (from && to && to < from) addError('to', 'Đến ngày phải từ ngày bắt đầu trở đi');
+};
+
 // Quy tắc ngày ở, dùng chung cho TÌM phòng và ĐẶT phòng.
 // So sánh chuỗi được vì dạng YYYY-MM-DD có thứ tự chữ cái trùng với thứ tự thời gian.
 export const checkStayDates = (
