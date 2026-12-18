@@ -16,8 +16,6 @@ export const rangeToStay = (range) => ({
 export const stayToRange = ({ checkIn, checkOut }) =>
   checkIn && checkOut ? [dayjs(checkIn), dayjs(checkOut)] : undefined;
 
-export const countNights = ({ checkIn, checkOut }) => dayjs(checkOut).diff(dayjs(checkIn), 'day');
-
 // Cùng quy tắc với findCapacityError ở backend, để báo ngay khi khách đang nhập.
 // Backend vẫn kiểm tra lại lúc đặt phòng.
 export const findCapacityError = ({ capacity, maxAdults }, { adults, children }) => {

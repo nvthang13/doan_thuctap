@@ -44,3 +44,9 @@ export const updateBookingStatus: RequestHandler = async (_req, res) => {
   const booking = await bookingService.updateBookingStatus(params.id, body.status, user);
   sendSuccess(res, booking, { message: 'Đã cập nhật trạng thái đơn' });
 };
+
+export const updatePaymentStatus: RequestHandler = async (_req, res) => {
+  const { user, params, body } = res.locals;
+  const booking = await bookingService.updatePaymentStatus(params.id, body.paymentStatus, user);
+  sendSuccess(res, booking, { message: 'Đã cập nhật trạng thái thanh toán' });
+};

@@ -68,6 +68,40 @@ p {
   white-space: nowrap;
 }
 
+/* Bảng tiền: tên khoản bên trái, số tiền bên phải */
+.price-summary {
+  margin: 12px 0;
+}
+
+.price-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+}
+
+.price-summary dt {
+  color: var(--muted);
+}
+
+.price-summary dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-summary .price-summary-total {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.price-summary-total dt {
+  color: inherit;
+  font-weight: 600;
+}
+
 /* ---------- Khung trang khách ---------- */
 
 .client-layout {
@@ -331,12 +365,18 @@ p {
   height: 400px;
 }
 
-.total-row {
+/* Số tài khoản, mã đơn không bị ngắt giữa chừng để khách dễ chép */
+.deposit-guide strong {
+  white-space: nowrap;
+}
+
+.booking-success {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 12px 0;
+  flex-direction: column;
+  gap: 24px;
+  align-items: center;
+  max-width: 560px;
+  margin: 0 auto;
 }
 
 .auth-card {
@@ -349,8 +389,13 @@ p {
 
 .booking-item {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) auto;
+  grid-template-columns: 180px minmax(0, 1fr) 300px;
   gap: 20px;
+}
+
+/* Hướng dẫn đặt cọc nằm dưới cùng, rộng cả thẻ */
+.booking-item .deposit-guide {
+  grid-column: 1 / -1;
 }
 
 .booking-item img {
@@ -373,8 +418,17 @@ p {
 .booking-item-side {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   align-items: flex-end;
-  justify-content: space-between;
+}
+
+.booking-item-side .price-summary {
+  align-self: stretch;
+  margin: 0;
+}
+
+.booking-item-side .ant-tag:last-child {
+  margin-right: 0;
 }
 
 /* ---------- Admin ---------- */
@@ -534,8 +588,7 @@ p {
   }
 
   .booking-item-side {
-    flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
   }
 
   .gallery .ant-image:first-child .ant-image-img {

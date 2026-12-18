@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BookingStatus } from '@prisma/client';
+import { BookingPaymentStatus, BookingStatus } from '@prisma/client';
 import {
   checkDateRange,
   checkStayDates,
@@ -38,6 +38,7 @@ export const bookingQuerySchema = paginationSchema.extend({
 });
 
 export const adminBookingQuerySchema = bookingQuerySchema.extend({
+  paymentStatus: z.nativeEnum(BookingPaymentStatus).optional(),
   keyword: z.string().trim().max(100).optional(),
 });
 
@@ -48,6 +49,10 @@ export const bookedRoomsQuerySchema = paginationSchema
 
 export const updateStatusSchema = z.object({
   status: z.nativeEnum(BookingStatus),
+});
+
+export const updatePaymentStatusSchema = z.object({
+  paymentStatus: z.nativeEnum(BookingPaymentStatus),
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;

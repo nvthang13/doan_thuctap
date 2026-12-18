@@ -3,7 +3,9 @@
 // đã có loại phòng thì bỏ qua phần phòng và đơn mẫu. Script này không xóa gì cả.
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { BookingStatus, PrismaClient } from '@prisma/client';
+import { BookingPaymentStatus, BookingStatus, PrismaClient } from '@prisma/client';
+import { addDays, getToday, parseDateOnly } from '../src/utils/date';
+import { buildQuote } from '../src/utils/pricing';
 
 const prisma = new PrismaClient();
 
@@ -109,6 +111,7 @@ const ROOM_TYPES = [
 
 // Đơn mẫu tính theo "hôm nay" để lúc nào demo cũng có số liệu.
 // offset là số ngày so với hôm nay: -3 là 3 ngày trước, 2 là 2 ngày sau.
+// Tổng tiền và tiền cọc không gõ tay mà để buildQuote tính, giống hệt lúc khách đặt thật.
 // Phòng 103, 104, 203, 303 cố ý không có đơn nào để demo thống kê "0 lượt đặt".
 type SampleBooking = {
   room: string;
@@ -117,32 +120,35 @@ type SampleBooking = {
   adults: number;
   children: number;
   status: BookingStatus;
+  paymentStatus: BookingPaymentStatus;
 };
 const BOOKINGS: SampleBooking[] = [
   // Phòng 101 được đặt nhiều nhất (3 lượt)
-  { room: '101', offset: -20, nights: 3, adults: 2, children: 0, status: 'COMPLETED' },
-  { room: '101', offset: -9, nights: 2, adults: 2, children: 0, status: 'COMPLETED' },
-  { room: '101', offset: -4, nights: 2, adults: 1, children: 1, status: 'COMPLETED' },
-  { room: '301', offset: -5, nights: 3, adults: 2, children: 0, status: 'COMPLETED' },
-  { room: '401', offset: -1, nights: 1, adults: 2, children: 2, status: 'COMPLETED' },
-  { room: '201', offset: -1, nights: 3, adults: 2, children: 0, status: 'CHECKED_IN' },
+  { room: '101', offset: -20, nights: 3, adults: 2, children: 0, status: 'COMPLETED', paymentStatus: 'PAID' },
+  { room: '101', offset: -9, nights: 2, adults: 2, children: 0, status: 'COMPLETED', paymentStatus: 'PAID' },
+  { room: '101', offset: -4, nights: 2, adults: 1, children: 1, status: 'COMPLETED', paymentStatus: 'PAID' },
+  { room: '301', offset: -5, nights: 3, adults: 2, children: 0, status: 'COMPLETED', paymentStatus: 'PAID' },
+  { room: '401', offset: -1, nights: 1, adults: 2, children: 2, status: 'COMPLETED', paymentStatus: 'PAID' },
+  { room: '201', offset: -1, nights: 3, adults: 2, children: 0, status: 'CHECKED_IN', paymentStatus: 'DEPOSITED' },
   // Trả phòng hôm nay nhưng khách còn ở: vẫn phải hiện ở mục "đang được đặt"
-  { room: '202', offset: -2, nights: 2, adults: 1, children: 1, status: 'CHECKED_IN' },
-  { room: '302', offset: 0, nights: 2, adults: 2, children: 0, status: 'CONFIRMED' },
-  { room: '102', offset: 2, nights: 2, adults: 1, children: 1, status: 'PENDING' },
-  { room: '402', offset: 1, nights: 2, adults: 2, children: 2, status: 'PENDING' },
+  { room: '202', offset: -2, nights: 2, adults: 1, children: 1, status: 'CHECKED_IN', paymentStatus: 'PAID' },
+  { room: '302', offset: 0, nights: 2, adults: 2, children: 0, status: 'CONFIRMED', paymentStatus: 'DEPOSITED' },
+  // Chưa cọc: dùng để demo "chưa đặt cọc thì không xác nhận được đơn"
+  { room: '102', offset: 2, nights: 2, adults: 1, children: 1, status: 'PENDING', paymentStatus: 'UNPAID' },
+  { room: '402', offset: 1, nights: 2, adults: 2, children: 2, status: 'PENDING', paymentStatus: 'DEPOSITED' },
   // Suite Tổng thống chỉ có 1 phòng: dùng để demo tình huống "hết phòng"
-  { room: '601', offset: 3, nights: 4, adults: 4, children: 2, status: 'CONFIRMED' },
-  { room: '501', offset: 4, nights: 1, adults: 2, children: 1, status: 'CANCELLED' },
-  { room: '502', offset: -8, nights: 2, adults: 2, children: 0, status: 'CANCELLED' },
+  { room: '601', offset: 3, nights: 4, adults: 4, children: 2, status: 'CONFIRMED', paymentStatus: 'DEPOSITED' },
+  // Khách hủy sau khi đã cọc: một đơn đang chờ hoàn tiền, một đơn đã hoàn xong
+  { room: '501', offset: 4, nights: 1, adults: 2, children: 1, status: 'CANCELLED', paymentStatus: 'DEPOSITED' },
+  { room: '502', offset: -8, nights: 2, adults: 2, children: 0, status: 'CANCELLED', paymentStatus: 'REFUNDED' },
 ];
 
-// Ngày hôm nay theo giờ Việt Nam, cộng thêm số ngày, dạng 00:00 UTC
-const dayFromToday = (offset: number) => {
-  const date = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  date.setUTCHours(0, 0, 0, 0);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date;
+const dayFromToday = (offset: number) => addDays(parseDateOnly(getToday()), offset);
+
+// Thời điểm admin bấm nút (9 giờ sáng của ngày đó), nhưng không bao giờ muộn hơn lúc nạp dữ liệu
+const pressedAt = (offset: number) => {
+  const nineAmInVietnam = new Date(dayFromToday(offset).getTime() + 2 * 60 * 60 * 1000);
+  return nineAmInVietnam < new Date() ? nineAmInVietnam : new Date();
 };
 
 const seedUser = async (
@@ -197,24 +203,35 @@ const main = async () => {
   }
 
   for (const [index, sample] of BOOKINGS.entries()) {
-    const { room: roomNumber, offset, nights, adults, children, status } = sample;
+    const { room: roomNumber, offset, nights, adults, children, status, paymentStatus } = sample;
     const room = await prisma.room.findUniqueOrThrow({
       where: { roomNumber },
       include: { roomType: true },
     });
+    const checkIn = dayFromToday(offset);
+    const checkOut = dayFromToday(offset + nights);
+    const quote = buildQuote(room.roomType.pricePerNight.toNumber(), checkIn, checkOut);
+
     await prisma.booking.create({
       data: {
         code: `BKMAU-${String(index + 1).padStart(3, '0')}`,
         userId: customer.id,
         roomId: room.id,
-        checkIn: dayFromToday(offset),
-        checkOut: dayFromToday(offset + nights),
+        checkIn,
+        checkOut,
         guests: adults + children,
         adults,
         children,
         pricePerNight: room.roomType.pricePerNight,
-        totalPrice: room.roomType.pricePerNight.mul(nights),
+        totalPrice: quote.totalPrice,
+        depositAmount: quote.depositAmount,
         status,
+        paymentStatus,
+        // Giả định: đặt trước 2 ngày, cọc trước 1 ngày, trả đủ trong ngày nhận phòng
+        createdAt: pressedAt(offset - 2),
+        depositPaidAt: paymentStatus === 'UNPAID' ? null : pressedAt(offset - 1),
+        paidAt: paymentStatus === 'PAID' ? pressedAt(offset) : null,
+        refundedAt: paymentStatus === 'REFUNDED' ? pressedAt(offset) : null,
       },
     });
   }

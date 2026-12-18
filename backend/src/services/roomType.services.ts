@@ -4,6 +4,7 @@ import { AppError } from '../utils/AppError';
 import { availableRoom } from '../utils/bookingRules';
 import { parseDateOnly } from '../utils/date';
 import { buildMeta, toSkipTake } from '../utils/pagination';
+import { buildQuote } from '../utils/pricing';
 import { RoomTypeDetailQuery, RoomTypeInput, RoomTypeQuery } from '../validators/roomType.validator';
 
 // Luôn thêm id ở cuối để 2 loại phòng bằng giá không bị đảo chỗ giữa các trang
@@ -70,13 +71,26 @@ const searchRoomTypes = async (query: RoomTypeQuery) => {
 };
 
 const getRoomTypeById = async (id: number, stay: RoomTypeDetailQuery = {}) => {
+  const { checkIn, checkOut } = stay;
   const freeRoomWhere = toFreeRoomWhere(stay);
   const roomType = await prisma.roomType.findUnique({
     where: { id },
     include: buildInclude(freeRoomWhere),
   });
   if (!roomType) throw new AppError(404, 'Không tìm thấy loại phòng');
-  return formatRoomType(roomType, Boolean(freeRoomWhere));
+
+  return {
+    ...formatRoomType(roomType, Boolean(freeRoomWhere)),
+    // Đã chọn ngày thì kèm báo giá, tính bằng đúng hàm mà lúc tạo đơn sẽ dùng
+    quote:
+      checkIn && checkOut
+        ? buildQuote(
+            roomType.pricePerNight.toNumber(),
+            parseDateOnly(checkIn),
+            parseDateOnly(checkOut),
+          )
+        : undefined,
+  };
 };
 
 const assertAmenitiesExist = async (amenityIds: number[]) => {

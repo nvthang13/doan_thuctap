@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
-import { BookingStatus, Role } from '@prisma/client';
+import { BookingPaymentStatus, BookingStatus, Role } from '@prisma/client';
 import app from '../src/app';
 import prisma from '../src/config/prisma';
 import { countNights, formatDateOnly, getToday, parseDateOnly } from '../src/utils/date';
@@ -65,6 +65,8 @@ export const createBooking = async (fields: {
   checkIn: string;
   checkOut: string;
   status?: BookingStatus;
+  paymentStatus?: BookingPaymentStatus;
+  depositAmount?: number; // mặc định 0: đơn không cần cọc
 }) => {
   const checkIn = parseDateOnly(fields.checkIn);
   const checkOut = parseDateOnly(fields.checkOut);

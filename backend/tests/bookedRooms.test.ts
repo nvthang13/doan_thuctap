@@ -103,6 +103,9 @@ describe('Phòng đang được đặt', () => {
   it('D5: mỗi dòng có đủ thông tin phòng, khách, ngày, tiền và trạng thái', async () => {
     await prisma.user.update({ where: { id: user.id }, data: { phone: '0912345678' } });
     await seedRooms([[0, 2, 'CONFIRMED']]);
+    await prisma.booking.updateMany({
+      data: { depositAmount: 300000, paymentStatus: 'DEPOSITED' },
+    });
 
     const [row] = (await getRows()).body.data;
     expect(row).toMatchObject({
@@ -115,7 +118,10 @@ describe('Phòng đang được đặt', () => {
       adults: 1,
       children: 0,
       totalPrice: 1000000,
+      depositAmount: 300000,
+      remainingAmount: 700000,
       status: 'CONFIRMED',
+      paymentStatus: 'DEPOSITED',
     });
     expect(JSON.stringify(row)).not.toContain('password');
   });

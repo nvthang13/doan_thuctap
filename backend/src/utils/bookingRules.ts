@@ -1,4 +1,4 @@
-import { BookingStatus, Prisma } from '@prisma/client';
+import { BookingPaymentStatus, BookingStatus, Prisma } from '@prisma/client';
 import { FieldError } from './AppError';
 
 // Một lần đặt không được quá số đêm này (tránh giữ phòng hàng năm trời)
@@ -71,3 +71,41 @@ const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
 
 export const canTransition = (from: BookingStatus, to: BookingStatus): boolean =>
   ALLOWED_TRANSITIONS[from].includes(to);
+
+// ĐẶT CỌC: tiền có trạng thái riêng (paymentStatus), đi song song với trạng thái đơn (status).
+//   Chưa cọc -> Đã đặt cọc -> Đã thanh toán đủ
+//                          -> Đã hoàn cọc (khi đơn bị hủy)
+type PaymentState = {
+  status: BookingStatus;
+  paymentStatus: BookingPaymentStatus;
+  depositAmount: number;
+};
+
+// Thao tác TIỀN có hợp lệ không. Mỗi thao tác chỉ làm được ở đúng một bước của đơn.
+export const canChangePayment = (booking: PaymentState, to: BookingPaymentStatus): boolean => {
+  const { status, paymentStatus, depositAmount } = booking;
+  switch (to) {
+    case 'DEPOSITED': // nhận cọc
+      return status === 'PENDING' && paymentStatus === 'UNPAID' && depositAmount > 0;
+    case 'PAID': // thu đủ. Đang ở mà vẫn UNPAID thì chỉ có thể là đơn không cần cọc
+      return (
+        status === 'CHECKED_IN' && (paymentStatus === 'DEPOSITED' || paymentStatus === 'UNPAID')
+      );
+    case 'REFUNDED': // hoàn cọc
+      return status === 'CANCELLED' && paymentStatus === 'DEPOSITED';
+    default: // không bao giờ quay về UNPAID
+      return false;
+  }
+};
+
+// Điều kiện TIỀN để đơn được đi tiếp, xét sau khi canTransition đã cho phép.
+// Trả về lý do bị chặn, hoặc null nếu được đi tiếp.
+export const findPaymentBlock = (booking: PaymentState, to: BookingStatus): string | null => {
+  if (to === 'CONFIRMED' && booking.depositAmount > 0 && booking.paymentStatus === 'UNPAID') {
+    return 'Khách chưa đặt cọc nên chưa thể xác nhận đơn';
+  }
+  if (to === 'COMPLETED' && booking.paymentStatus !== 'PAID') {
+    return 'Khách chưa thanh toán đủ nên chưa thể trả phòng';
+  }
+  return null;
+};
