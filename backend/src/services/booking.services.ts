@@ -2,7 +2,12 @@ import { randomBytes } from 'crypto';
 import { BookingStatus, Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
 import { AppError } from '../utils/AppError';
-import { canTransition, occupyingBooking, overlappingBooking } from '../utils/bookingRules';
+import {
+  canTransition,
+  findCapacityError,
+  occupyingBooking,
+  overlappingBooking,
+} from '../utils/bookingRules';
 import { addDays, countNights, formatDateOnly, getToday, parseDateOnly } from '../utils/date';
 import { buildMeta, toSkipTake } from '../utils/pagination';
 import { AuthUser } from '../utils/jwt';
@@ -71,11 +76,10 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
     async (tx) => {
       const roomType = await tx.roomType.findUnique({ where: { id: input.roomTypeId } });
       if (!roomType) throw new AppError(404, 'Không tìm thấy loại phòng');
-      if (input.guests > roomType.capacity) {
-        throw new AppError(400, 'Dữ liệu không hợp lệ', [
-          { field: 'guests', message: `Loại phòng này chỉ ở tối đa ${roomType.capacity} khách` },
-        ]);
-      }
+
+      const { adults, children } = input;
+      const capacityError = findCapacityError(roomType, adults, children);
+      if (capacityError) throw new AppError(400, 'Dữ liệu không hợp lệ', [capacityError]);
 
       // Bước 1: khóa mọi phòng đang hoạt động của loại này. FOR UPDATE nghĩa là transaction khác
       // muốn khóa các dòng này phải đứng chờ tới khi transaction này kết thúc.
@@ -110,7 +114,9 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
           roomId: freeRoom.id,
           checkIn,
           checkOut,
-          guests: input.guests,
+          guests: adults + children,
+          adults,
+          children,
           pricePerNight: roomType.pricePerNight,
           totalPrice: roomType.pricePerNight.mul(nights),
           note: input.note || null,

@@ -13,8 +13,8 @@ beforeEach(async () => {
 });
 afterAll(() => prisma.$disconnect());
 
-const book = (auth: Auth, roomTypeId: number, checkIn: string, checkOut: string, guests = 1) =>
-  api.post('/api/v1/bookings').set(auth).send({ roomTypeId, checkIn, checkOut, guests });
+const book = (auth: Auth, roomTypeId: number, checkIn: string, checkOut: string, adults = 1) =>
+  api.post('/api/v1/bookings').set(auth).send({ roomTypeId, checkIn, checkOut, adults });
 
 const setStatus = (id: number, status: string) =>
   api.patch(`/api/v1/admin/bookings/${id}/status`).set(admin.auth).send({ status });
@@ -42,7 +42,7 @@ describe('Đặt phòng', () => {
       roomTypeId: roomType.id,
       checkIn: day(1),
       checkOut: day(2),
-      guests: 1,
+      adults: 1,
       totalPrice: 1,
       pricePerNight: 1,
       userId: admin.id,

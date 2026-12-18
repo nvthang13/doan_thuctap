@@ -40,18 +40,21 @@ export const createUser = async (email: string, role: Role = 'USER') => {
 // Tạo 1 loại phòng kèm các phòng có số cho trước
 export const createRoomType = async (
   roomNumbers: string[],
-  fields: { name?: string; pricePerNight?: number; capacity?: number } = {},
-) =>
-  prisma.roomType.create({
+  fields: { name?: string; pricePerNight?: number; capacity?: number; maxAdults?: number } = {},
+) => {
+  const { capacity = 2, maxAdults = capacity } = fields;
+  return prisma.roomType.create({
     data: {
       name: 'Standard',
       pricePerNight: 500000,
-      capacity: 2,
       ...fields,
+      capacity,
+      maxAdults,
       rooms: { create: roomNumbers.map((roomNumber) => ({ roomNumber })) },
     },
     include: { rooms: true },
   });
+};
 
 let bookingCount = 0;
 
