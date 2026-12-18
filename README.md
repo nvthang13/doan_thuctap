@@ -45,6 +45,17 @@ Tài khoản mẫu:
 | Admin | admin@hotel.com | 123456 |
 | Khách | khach@hotel.com | 123456 |
 
+## Nạp lại dữ liệu mẫu
+
+Ngày của đơn mẫu tính theo ngày nạp. Trước buổi demo nên nạp lại, nếu không mục "Phòng đang được đặt" sẽ trống.
+
+```bash
+cd backend
+npx prisma migrate reset      # XÓA SẠCH database, tạo lại bảng rồi nạp dữ liệu mẫu
+```
+
+Tắt backend trước khi chạy. Nạp xong thì đăng nhập lại.
+
 ## Kiểm tra
 
 ```bash
@@ -68,7 +79,7 @@ backend/
     validators/      schema Zod
     controllers/     nhận request, trả response
     services/        nghiệp vụ, gọi Prisma
-    utils/           quy tắc đặt phòng, ngày tháng, JWT
+    utils/           quy tắc đặt phòng, tính tiền, ngày tháng, JWT
   tests/             Jest + Supertest
 frontend/
   src/
