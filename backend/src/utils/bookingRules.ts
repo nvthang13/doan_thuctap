@@ -25,6 +25,15 @@ export const availableRoom = (checkIn: Date, checkOut: Date) =>
     bookings: { none: overlappingBooking(checkIn, checkOut) },
   }) satisfies Prisma.RoomWhereInput;
 
+// PHÒNG ĐANG ĐƯỢC ĐẶT trong khoảng [from, to): dùng lại ĐÚNG điều kiện chống trùng lịch ở trên.
+// Nếu khoảng đang xem có chứa hôm nay thì cộng thêm khách đã nhận phòng mà chưa trả:
+// theo lịch thì phòng trống từ đêm nay, nhưng thực tế khách vẫn còn trong phòng.
+export const occupyingBooking = (from: Date, to: Date, today: Date): Prisma.BookingWhereInput => {
+  const overlapping = overlappingBooking(from, to);
+  const includesToday = from <= today && today < to;
+  return includesToday ? { OR: [overlapping, { status: 'CHECKED_IN' }] } : overlapping;
+};
+
 // Từ trạng thái bên trái chỉ được chuyển sang các trạng thái bên phải (không nhảy cóc)
 const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],

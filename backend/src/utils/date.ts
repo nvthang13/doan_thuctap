@@ -21,6 +21,10 @@ export const isValidDateOnly = (value: string): boolean => {
 export const getToday = (now: Date = new Date()): string =>
   formatDateOnly(new Date(now.getTime() + VIETNAM_OFFSET_MS));
 
+// Cộng thêm số ngày (số âm là lùi lại). Trả về Date mới, không sửa Date truyền vào
+export const addDays = (date: Date, days: number): Date =>
+  new Date(date.getTime() + days * ONE_DAY_MS);
+
 // Số đêm = số ngày chênh lệch. Nhận ngày 10, trả ngày 12 => 2 đêm
 export const countNights = (checkIn: Date, checkOut: Date): number =>
   Math.round((checkOut.getTime() - checkIn.getTime()) / ONE_DAY_MS);

@@ -1,9 +1,9 @@
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
-import { Role } from '@prisma/client';
+import { BookingStatus, Role } from '@prisma/client';
 import app from '../src/app';
 import prisma from '../src/config/prisma';
-import { formatDateOnly, getToday, parseDateOnly } from '../src/utils/date';
+import { countNights, formatDateOnly, getToday, parseDateOnly } from '../src/utils/date';
 import { signToken } from '../src/utils/jwt';
 
 export const api = request(app);
@@ -52,3 +52,29 @@ export const createRoomType = async (
     },
     include: { rooms: true },
   });
+
+let bookingCount = 0;
+
+// Tạo THẲNG 1 đơn trong DB, dùng khi API không cho phép: ngày quá khứ, trạng thái tùy ý...
+export const createBooking = async (fields: {
+  userId: number;
+  roomId: number;
+  checkIn: string;
+  checkOut: string;
+  status?: BookingStatus;
+}) => {
+  const checkIn = parseDateOnly(fields.checkIn);
+  const checkOut = parseDateOnly(fields.checkOut);
+  bookingCount += 1;
+  return prisma.booking.create({
+    data: {
+      ...fields,
+      code: `TEST-${bookingCount}`,
+      checkIn,
+      checkOut,
+      guests: 1,
+      pricePerNight: 500000,
+      totalPrice: 500000 * countNights(checkIn, checkOut),
+    },
+  });
+};
