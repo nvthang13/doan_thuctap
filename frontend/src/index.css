@@ -412,7 +412,8 @@ p {
   margin-bottom: 16px;
 }
 
-.admin-toolbar h1 {
+.admin-toolbar h1,
+.admin-toolbar h2 {
   margin: 0;
   font-size: 22px;
 }
@@ -435,6 +436,34 @@ p {
 
 .stat-link:hover {
   border-color: var(--brand);
+}
+
+.dashboard-section {
+  margin-bottom: 36px;
+}
+
+/* Con số đứng trước và rộng bằng nhau để mọi thanh bắt đầu từ cùng một chỗ */
+.count-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.count-bar span {
+  flex: 0 0 24px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.count-bar .ant-progress {
+  margin: 0;
+  line-height: 1;
+}
+
+/* Đầu thanh bo nhẹ, gốc thanh vuông vì mọi thanh cùng xuất phát từ vạch 0 */
+.count-bar .ant-progress-inner,
+.count-bar .ant-progress-bg {
+  border-radius: 0 4px 4px 0;
 }
 
 .table-thumb {

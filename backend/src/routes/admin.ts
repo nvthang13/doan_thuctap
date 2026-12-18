@@ -4,6 +4,7 @@ import * as booking from '../controllers/booking.controller';
 import * as dashboard from '../controllers/dashboard.controller';
 import * as room from '../controllers/room.controller';
 import * as roomType from '../controllers/roomType.controller';
+import * as statistics from '../controllers/statistics.controller';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { amenityBodySchema } from '../validators/amenity.validator';
@@ -15,6 +16,7 @@ import {
 import { idParamSchema } from '../validators/common.validator';
 import { roomBodySchema, roomQuerySchema } from '../validators/room.validator';
 import { roomTypeBodySchema } from '../validators/roomType.validator';
+import { roomStatisticsQuerySchema } from '../validators/statistics.validator';
 
 const router = express.Router();
 
@@ -25,6 +27,11 @@ router.use(requireAuth, requireAdmin);
 const params = idParamSchema;
 
 router.get('/dashboard', dashboard.getDashboardStats);
+router.get(
+  '/statistics/rooms',
+  validate({ query: roomStatisticsQuerySchema }),
+  statistics.getRoomStatistics,
+);
 
 // Xem danh sách loại phòng và tiện nghi: dùng chung API công khai ở routes/client.ts
 router.post('/amenities', validate({ body: amenityBodySchema }), amenity.createAmenity);
