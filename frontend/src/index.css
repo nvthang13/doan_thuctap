@@ -494,6 +494,11 @@ p {
   transition: border-color 0.2s;
 }
 
+/* Mũi tên nằm giữa, còn chữ bắt đầu từ trên cùng cho thẳng hàng với các thẻ bên cạnh */
+.stat-link .ant-statistic {
+  align-self: flex-start;
+}
+
 .stat-link:hover {
   border-color: var(--brand);
 }
