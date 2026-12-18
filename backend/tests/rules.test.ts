@@ -1,4 +1,10 @@
-import { canTransition, findCapacityError } from '../src/utils/bookingRules';
+import { BookingPaymentStatus, BookingStatus } from '@prisma/client';
+import {
+  canChangePayment,
+  canTransition,
+  findCapacityError,
+  findPaymentBlock,
+} from '../src/utils/bookingRules';
 import { countNights, getToday, isValidDateOnly, parseDateOnly } from '../src/utils/date';
 
 // Unit test: chỉ test hàm thuần, không cần database
@@ -39,6 +45,47 @@ describe('Luồng trạng thái đơn', () => {
     expect(canTransition('CHECKED_IN', 'CANCELLED')).toBe(false);
     expect(canTransition('CANCELLED', 'PENDING')).toBe(false);
     expect(canTransition('COMPLETED', 'CANCELLED')).toBe(false);
+  });
+});
+
+describe('Trạng thái tiền', () => {
+  it('R1: mỗi thao tác tiền chỉ làm được ở đúng một bước của đơn', () => {
+    // Thử MỌI tổ hợp trạng thái đơn x trạng thái tiền x thao tác, gom lại những cái được phép
+    const allowed: string[] = [];
+    for (const status of Object.values(BookingStatus)) {
+      for (const paymentStatus of Object.values(BookingPaymentStatus)) {
+        for (const to of Object.values(BookingPaymentStatus)) {
+          if (canChangePayment({ status, paymentStatus, depositAmount: 100000 }, to)) {
+            allowed.push(`${status}, ${paymentStatus} -> ${to}`);
+          }
+        }
+      }
+    }
+    expect(allowed.sort()).toEqual([
+      'CANCELLED, DEPOSITED -> REFUNDED',
+      'CHECKED_IN, DEPOSITED -> PAID',
+      'CHECKED_IN, UNPAID -> PAID', // chỉ gặp ở đơn không cần cọc
+      'PENDING, UNPAID -> DEPOSITED',
+    ]);
+
+    // Đơn không cần cọc thì không có cọc để nhận
+    const noDeposit = { status: 'PENDING', paymentStatus: 'UNPAID', depositAmount: 0 } as const;
+    expect(canChangePayment(noDeposit, 'DEPOSITED')).toBe(false);
+  });
+
+  // R2: [chuyển đơn sang, trạng thái tiền, tiền cọc, có bị chặn không]
+  it.each<[BookingStatus, BookingPaymentStatus, number, boolean]>([
+    ['CONFIRMED', 'UNPAID', 300000, true],
+    ['CONFIRMED', 'DEPOSITED', 300000, false],
+    ['CONFIRMED', 'UNPAID', 0, false], // đơn không cần cọc
+    ['CHECKED_IN', 'DEPOSITED', 300000, false],
+    ['COMPLETED', 'DEPOSITED', 300000, true],
+    ['COMPLETED', 'UNPAID', 0, true],
+    ['COMPLETED', 'PAID', 300000, false],
+    ['CANCELLED', 'DEPOSITED', 300000, false], // hủy thì lúc nào cũng được
+  ])('R2: sang %s khi tiền %s, cọc %i => chặn: %s', (to, paymentStatus, depositAmount, blocked) => {
+    const reason = findPaymentBlock({ status: 'PENDING', paymentStatus, depositAmount }, to);
+    expect(reason !== null).toBe(blocked);
   });
 });
 

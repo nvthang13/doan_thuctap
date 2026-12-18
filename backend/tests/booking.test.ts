@@ -19,6 +19,9 @@ const book = (auth: Auth, roomTypeId: number, checkIn: string, checkOut: string,
 const setStatus = (id: number, status: string) =>
   api.patch(`/api/v1/admin/bookings/${id}/status`).set(admin.auth).send({ status });
 
+const setPayment = (id: number, paymentStatus: string) =>
+  api.patch(`/api/v1/admin/bookings/${id}/payment-status`).set(admin.auth).send({ paymentStatus });
+
 describe('Đặt phòng', () => {
   it('tự gán phòng và tính đúng tổng tiền = giá x số đêm', async () => {
     const roomType = await createRoomType(['101'], { pricePerNight: 500000 });
@@ -157,6 +160,7 @@ describe('Xem và hủy đơn', () => {
     expect((await cancel(first)).status).toBe(409);
 
     const second = (await book(user.auth, id, day(0), day(1))).body.data.id;
+    await setPayment(second, 'DEPOSITED');
     await setStatus(second, 'CONFIRMED');
     await setStatus(second, 'CHECKED_IN');
     expect((await cancel(second)).status).toBe(409);
@@ -170,8 +174,10 @@ describe('Admin quản lý đơn', () => {
 
     expect((await setStatus(bookingId, 'CHECKED_IN')).status).toBe(409);
     expect((await setStatus(bookingId, 'LINHTINH')).status).toBe(400);
+    await setPayment(bookingId, 'DEPOSITED');
     expect((await setStatus(bookingId, 'CONFIRMED')).status).toBe(200);
     expect((await setStatus(bookingId, 'CHECKED_IN')).status).toBe(200);
+    await setPayment(bookingId, 'PAID');
     const done = await setStatus(bookingId, 'COMPLETED');
     expect(done.body.data.status).toBe('COMPLETED');
     expect((await setStatus(bookingId, 'CANCELLED')).status).toBe(409);
@@ -181,6 +187,7 @@ describe('Admin quản lý đơn', () => {
     const { id } = await createRoomType(['101', '102']);
     const first = (await book(user.auth, id, day(1), day(2))).body.data;
     await book(user.auth, id, day(1), day(2));
+    await setPayment(first.id, 'DEPOSITED');
     await setStatus(first.id, 'CONFIRMED');
 
     const list = (query: object) => api.get('/api/v1/admin/bookings').set(admin.auth).query(query);
@@ -194,6 +201,7 @@ describe('Admin quản lý đơn', () => {
     const { id } = await createRoomType(['101', '102', '103']);
     await book(user.auth, id, day(0), day(1)); // PENDING, nhận hôm nay
     const staying = (await book(user.auth, id, day(0), day(2))).body.data.id;
+    await setPayment(staying, 'DEPOSITED');
     await setStatus(staying, 'CONFIRMED');
     await setStatus(staying, 'CHECKED_IN');
 

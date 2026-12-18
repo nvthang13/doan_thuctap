@@ -1,16 +1,19 @@
 import { randomBytes } from 'crypto';
-import { BookingStatus, Prisma } from '@prisma/client';
+import { BookingPaymentStatus, BookingStatus, Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
 import { AppError } from '../utils/AppError';
 import {
+  canChangePayment,
   canTransition,
   findCapacityError,
+  findPaymentBlock,
   occupyingBooking,
   overlappingBooking,
 } from '../utils/bookingRules';
 import { addDays, countNights, formatDateOnly, getToday, parseDateOnly } from '../utils/date';
 import { buildMeta, toSkipTake } from '../utils/pagination';
 import { AuthUser } from '../utils/jwt';
+import { buildQuote, getRemainingAmount } from '../utils/pricing';
 import {
   AdminBookingQuery,
   BookedRoomsQuery,
@@ -38,21 +41,34 @@ const bookingInclude = {
 
 type BookingRecord = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
 
-// Đổi bản ghi DB thành dạng gọn cho frontend: ngày là chuỗi YYYY-MM-DD, tiền là number
-const formatBooking = ({ room, ...booking }: BookingRecord) => ({
-  ...booking,
-  checkIn: formatDateOnly(booking.checkIn),
-  checkOut: formatDateOnly(booking.checkOut),
-  nights: countNights(booking.checkIn, booking.checkOut),
-  pricePerNight: booking.pricePerNight.toNumber(),
-  totalPrice: booking.totalPrice.toNumber(),
-  room: { id: room.id, roomNumber: room.roomNumber, floor: room.floor },
-  roomType: {
-    id: room.roomType.id,
-    name: room.roomType.name,
-    imageUrl: room.roomType.images[0]?.url ?? null,
-  },
-});
+// Đổi bản ghi DB thành dạng gọn cho frontend: ngày là chuỗi YYYY-MM-DD, tiền là number.
+// Tên các trường tiền trùng với báo giá (buildQuote) để frontend dùng chung một bảng tính tiền.
+const formatBooking = ({ room, ...booking }: BookingRecord) => {
+  const nights = countNights(booking.checkIn, booking.checkOut);
+  const pricePerNight = booking.pricePerNight.toNumber();
+  const totalPrice = booking.totalPrice.toNumber();
+  const depositAmount = booking.depositAmount.toNumber();
+
+  return {
+    ...booking,
+    checkIn: formatDateOnly(booking.checkIn),
+    checkOut: formatDateOnly(booking.checkOut),
+    nights,
+    pricePerNight,
+    subtotal: pricePerNight * nights,
+    totalPrice,
+    depositAmount,
+    remainingAmount: getRemainingAmount({ ...booking, totalPrice, depositAmount }),
+    room: { id: room.id, roomNumber: room.roomNumber, floor: room.floor },
+    roomType: {
+      id: room.roomType.id,
+      name: room.roomType.name,
+      imageUrl: room.roomType.images[0]?.url ?? null,
+    },
+  };
+};
+
+type FormattedBooking = ReturnType<typeof formatBooking>;
 
 // Mã đặt phòng dạng BK261205-9F3A1C: ngày đặt + 6 ký tự ngẫu nhiên.
 // Không dùng id vì khách có thể đoán được số đơn của khách sạn.
@@ -104,9 +120,10 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
         throw new AppError(409, 'Loại phòng này đã hết phòng trong khoảng ngày bạn chọn');
       }
 
-      // Bước 3: tạo đơn. Giá lấy từ DB và lưu lại tại thời điểm đặt,
+      // Bước 3: tạo đơn. Tiền do server tự tính từ giá trong DB, không nhận từ client.
+      // Giá, tổng tiền và tiền cọc được lưu lại tại thời điểm đặt,
       // sau này admin đổi giá thì đơn cũ không bị ảnh hưởng.
-      const nights = countNights(checkIn, checkOut);
+      const quote = buildQuote(roomType.pricePerNight.toNumber(), checkIn, checkOut);
       return tx.booking.create({
         data: {
           code: generateCode(),
@@ -118,7 +135,8 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
           adults,
           children,
           pricePerNight: roomType.pricePerNight,
-          totalPrice: roomType.pricePerNight.mul(nights),
+          totalPrice: quote.totalPrice,
+          depositAmount: quote.depositAmount,
           note: input.note || null,
         },
         include: bookingInclude,
@@ -160,8 +178,9 @@ const getMyBookings = async (userId: number, { page, limit, status }: BookingQue
   listBookings({ userId, status }, page, limit);
 
 // Admin: xem mọi đơn, tìm theo mã đơn / tên / email khách / số phòng
-const getAllBookings = async ({ page, limit, status, keyword }: AdminBookingQuery) => {
-  const where: Prisma.BookingWhereInput = { status };
+const getAllBookings = async (query: AdminBookingQuery) => {
+  const { page, limit, status, paymentStatus, keyword } = query;
+  const where: Prisma.BookingWhereInput = { status, paymentStatus };
   if (keyword) {
     where.OR = [
       { code: { contains: keyword } },
@@ -195,18 +214,25 @@ const getBookingById = async (id: number, viewer: AuthUser) => {
   return formatBooking(booking);
 };
 
-const changeStatus = async (id: number, from: BookingStatus, to: BookingStatus) => {
-  if (!canTransition(from, to)) {
-    throw new AppError(409, `Không thể chuyển đơn từ ${from} sang ${to}`);
-  }
-
-  // Điều kiện "status: from" để chống 2 người đổi cùng lúc (khách hủy đúng lúc admin check-in):
-  // người chậm hơn sẽ không khớp dòng nào (count = 0).
-  const { count } = await prisma.booking.updateMany({
-    where: { id, status: from },
-    data: { status: to },
-  });
+// Ghi xuống DB với điều kiện "đơn vẫn y như lúc vừa đọc", để chống 2 người đổi cùng lúc
+// (khách hủy đúng lúc admin bấm "Đã nhận cọc"): người chậm hơn sẽ không khớp dòng nào (count = 0).
+const updateIfUnchanged = async (
+  { id, status, paymentStatus }: FormattedBooking,
+  data: Prisma.BookingUpdateManyMutationInput,
+) => {
+  const { count } = await prisma.booking.updateMany({ where: { id, status, paymentStatus }, data });
   if (count === 0) throw new AppError(409, 'Đơn vừa được cập nhật, vui lòng tải lại trang');
+};
+
+const changeStatus = async (booking: FormattedBooking, to: BookingStatus) => {
+  if (!canTransition(booking.status, to)) {
+    throw new AppError(409, `Không thể chuyển đơn từ ${booking.status} sang ${to}`);
+  }
+  // Đúng thứ tự rồi mới xét tiền: chưa cọc thì chưa xác nhận, chưa thu đủ thì chưa trả phòng
+  const paymentBlock = findPaymentBlock(booking, to);
+  if (paymentBlock) throw new AppError(409, paymentBlock);
+
+  await updateIfUnchanged(booking, { status: to });
 };
 
 const cancelMyBooking = async (id: number, user: AuthUser) => {
@@ -215,13 +241,35 @@ const cancelMyBooking = async (id: number, user: AuthUser) => {
   if (booking.userId !== user.id) {
     throw new AppError(403, 'Bạn không có quyền với đơn đặt phòng này');
   }
-  await changeStatus(id, booking.status, 'CANCELLED');
+  await changeStatus(booking, 'CANCELLED');
   return getBookingById(id, user);
 };
 
 const updateBookingStatus = async (id: number, status: BookingStatus, admin: AuthUser) => {
   const booking = await getBookingById(id, admin);
-  await changeStatus(id, booking.status, status);
+  await changeStatus(booking, status);
+  return getBookingById(id, admin);
+};
+
+// Admin xác nhận tiền: đã nhận cọc, đã thu đủ, đã hoàn cọc. Mỗi bước lưu lại thời điểm bấm.
+const updatePaymentStatus = async (id: number, to: BookingPaymentStatus, admin: AuthUser) => {
+  const booking = await getBookingById(id, admin);
+  const { status, paymentStatus } = booking;
+  if (!canChangePayment(booking, to)) {
+    throw new AppError(
+      409,
+      `Không thể chuyển tiền từ ${paymentStatus} sang ${to} khi đơn đang ${status}`,
+    );
+  }
+
+  const now = new Date();
+  await updateIfUnchanged(booking, {
+    paymentStatus: to,
+    // undefined thì Prisma bỏ qua, nên mỗi bước chỉ ghi đúng mốc thời gian của bước đó
+    depositPaidAt: to === 'DEPOSITED' ? now : undefined,
+    paidAt: to === 'PAID' ? now : undefined,
+    refundedAt: to === 'REFUNDED' ? now : undefined,
+  });
   return getBookingById(id, admin);
 };
 
@@ -233,4 +281,5 @@ export {
   getBookingById,
   cancelMyBooking,
   updateBookingStatus,
+  updatePaymentStatus,
 };

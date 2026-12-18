@@ -11,6 +11,7 @@ import { amenityBodySchema } from '../validators/amenity.validator';
 import {
   adminBookingQuerySchema,
   bookedRoomsQuerySchema,
+  updatePaymentStatusSchema,
   updateStatusSchema,
 } from '../validators/booking.validator';
 import { idParamSchema } from '../validators/common.validator';
@@ -58,6 +59,11 @@ router.patch(
   '/bookings/:id/status',
   validate({ params, body: updateStatusSchema }),
   booking.updateBookingStatus,
+);
+router.patch(
+  '/bookings/:id/payment-status',
+  validate({ params, body: updatePaymentStatusSchema }),
+  booking.updatePaymentStatus,
 );
 
 export default router;

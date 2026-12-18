@@ -29,6 +29,15 @@ enum BookingStatus {
   CANCELLED
 }
 
+// Trạng thái TIỀN của đơn, tách riêng khỏi trạng thái đơn (BookingStatus) ở trên.
+// Không đặt tên PaymentStatus vì tên đó đã thuộc về bảng Payment.
+enum BookingPaymentStatus {
+  UNPAID // chưa đặt cọc
+  DEPOSITED // đã đặt cọc
+  PAID // đã thanh toán đủ
+  REFUNDED // đã hoàn cọc
+}
+
 enum PaymentMethod {
   CASH
   BANK_TRANSFER
@@ -117,21 +126,26 @@ model Room {
 // ---------- Đặt phòng ----------
 
 model Booking {
-  id            Int           @id @default(autoincrement())
-  code          String        @unique @db.VarChar(20) // mã đặt phòng hiển thị cho khách
+  id            Int                  @id @default(autoincrement())
+  code          String               @unique @db.VarChar(20) // mã đặt phòng hiển thị cho khách
   userId        Int
   roomId        Int
-  checkIn       DateTime      @db.Date // chỉ lưu ngày, tránh lệch múi giờ
-  checkOut      DateTime      @db.Date
+  checkIn       DateTime             @db.Date // chỉ lưu ngày, tránh lệch múi giờ
+  checkOut      DateTime             @db.Date
   guests        Int // tổng khách = adults + children, server tự tính
-  adults        Int           @default(1)
-  children      Int           @default(0)
-  pricePerNight Decimal       @db.Decimal(12, 0) // giá tại thời điểm đặt
-  totalPrice    Decimal       @db.Decimal(12, 0)
-  status        BookingStatus @default(PENDING)
-  note          String?       @db.VarChar(500)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  adults        Int                  @default(1)
+  children      Int                  @default(0)
+  pricePerNight Decimal              @db.Decimal(12, 0) // giá tại thời điểm đặt
+  totalPrice    Decimal              @db.Decimal(12, 0)
+  depositAmount Decimal              @default(0) @db.Decimal(12, 0) // tiền cọc phải trả, chốt lúc đặt
+  status        BookingStatus        @default(PENDING)
+  paymentStatus BookingPaymentStatus @default(UNPAID)
+  depositPaidAt DateTime? // lúc admin xác nhận đã nhận cọc
+  paidAt        DateTime? // lúc admin xác nhận đã thu đủ
+  refundedAt    DateTime? // lúc admin xác nhận đã hoàn cọc
+  note          String?              @db.VarChar(500)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   room    Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
