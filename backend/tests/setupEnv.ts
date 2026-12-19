@@ -5,3 +5,4 @@ import { getTestDatabaseUrl } from './testDatabase';
 process.env.DATABASE_URL = getTestDatabaseUrl();
 process.env.JWT_SECRET = 'khoa-bi-mat-chi-dung-khi-chay-test-tu-dong';
 process.env.MOCK_PAYMENT = 'true';
+process.env.SEPAY_API_KEY = 'khoa-sepay-chi-dung-khi-test';

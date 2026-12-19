@@ -1,5 +1,9 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import { z } from 'zod';
+
+// .env được commit cho cả nhóm, nên bí mật riêng (SEPAY_API_KEY) để ở .env.local, không lên git.
+// File đứng trước được ưu tiên.
+dotenv.config({ path: ['.env.local', '.env'] });
 
 // Kiểm tra biến môi trường NGAY KHI KHỞI ĐỘNG.
 // Thiếu JWT_SECRET thì dừng luôn với thông báo rõ ràng, tốt hơn là chạy rồi mới lỗi lúc đăng nhập.
@@ -15,6 +19,8 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  // Khóa SePay gửi kèm khi báo có tiền vào. Bỏ trống thì webhook từ chối mọi request.
+  SEPAY_API_KEY: z.string().default(''),
   FRONTEND_URL: z.string().default('http://localhost:5173'),
 });
 

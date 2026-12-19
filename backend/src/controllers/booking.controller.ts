@@ -36,6 +36,15 @@ export const payDeposit: RequestHandler = async (_req, res) => {
   sendSuccess(res, booking, { message });
 };
 
+// ----- SePay -----
+
+export const receiveTransfer: RequestHandler = async (_req, res) => {
+  // Giao dịch không khớp đơn nào vẫn trả 200 { success: true }: SePay chỉ cần biết mình đã nhận,
+  // báo lỗi thì họ gửi lại mãi mà kết quả vẫn vậy.
+  const result = await bookingService.receiveTransfer(res.locals.body);
+  sendSuccess(res, result);
+};
+
 // ----- Admin -----
 
 export const getAllBookings: RequestHandler = async (_req, res) => {

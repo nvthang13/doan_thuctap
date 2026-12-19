@@ -4,6 +4,7 @@ import * as auth from '../controllers/auth.controller';
 import * as booking from '../controllers/booking.controller';
 import * as roomType from '../controllers/roomType.controller';
 import { requireAuth } from '../middleware/auth';
+import { requireSepayKey } from '../middleware/sepay';
 import { validate } from '../middleware/validate';
 import { loginSchema, registerSchema } from '../validators/auth.validator';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../validators/booking.validator';
 import { idParamSchema } from '../validators/common.validator';
 import { roomTypeDetailQuerySchema, roomTypeQuerySchema } from '../validators/roomType.validator';
+import { sepayWebhookSchema } from '../validators/webhook.validator';
 
 // Các API cho khách. Đọc từ trái sang phải: URL -> kiểm tra đăng nhập -> validate -> controller
 const router = express.Router();
@@ -56,6 +58,14 @@ router.post(
   requireAuth,
   validate({ params: idParamSchema, body: payDepositSchema }),
   booking.payDeposit,
+);
+
+// SePay gọi vào đây khi tài khoản khách sạn có tiền vào (webhook)
+router.post(
+  '/webhooks/sepay',
+  requireSepayKey,
+  validate({ body: sepayWebhookSchema }),
+  booking.receiveTransfer,
 );
 
 export default router;

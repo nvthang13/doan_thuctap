@@ -22,6 +22,7 @@ import {
   CreateBookingInput,
   PayDepositInput,
 } from '../validators/booking.validator';
+import { SepayWebhookInput } from '../validators/webhook.validator';
 import { getQuote } from './pricing.services';
 
 const bookingInclude = {
@@ -305,6 +306,64 @@ const payDeposit = async (id: number, result: PayDepositInput['result'], user: A
   return getBookingById(id, user);
 };
 
+// TỰ XÁC NHẬN KHI KHÁCH CHUYỂN KHOẢN: SePay theo dõi tài khoản và báo về mỗi khi có tiền.
+// Tìm đơn theo mã nằm trong nội dung chuyển khoản, đủ điều kiện thì nhận cọc và xác nhận đơn.
+// Không khớp thì KHÔNG đoán, ghi log để admin xem sao kê và xử lý bằng tay.
+const receiveTransfer = async ({ id: transferId, ...transfer }: SepayWebhookInput) => {
+  if (transfer.transferType !== 'in') return { matched: false, reason: 'Không phải tiền vào' };
+
+  const skip = (reason: string) => {
+    console.warn(`[SePay] Giao dịch ${transferId} cần kiểm tra tay: ${reason}`);
+    return { matched: false, reason };
+  };
+
+  // Ngân hàng hay chèn thêm chữ quanh nội dung nên phải dò mã đơn ở giữa chuỗi
+  const [transferCode] = transfer.content?.match(/BK\d{6}-?[0-9A-F]{6}/i) ?? [];
+  if (!transferCode) return skip('nội dung không có mã đơn');
+
+  const code = restoreCodeDash(transferCode).toUpperCase();
+  const record = await prisma.booking.findUnique({ where: { code }, include: bookingInclude });
+  if (!record) return skip(`không có đơn ${code}`);
+
+  // SePay có thể báo MỘT giao dịch nhiều lần. Lần đầu đơn đã rời UNPAID và không bao giờ quay lại,
+  // nên các lần sau dừng ở đây, không ghi nhận tiền 2 lần.
+  const booking = formatBooking(record);
+  if (!canChangePayment(booking, 'DEPOSITED')) {
+    return skip(`đơn ${code} đã nhận cọc, đã hủy hoặc không cần cọc`);
+  }
+  if (transfer.transferAmount !== booking.depositAmount) {
+    return skip(`đơn ${code} cần ${booking.depositAmount} nhưng nhận ${transfer.transferAmount}`);
+  }
+
+  const now = new Date();
+  const payment = {
+    method: 'BANK_TRANSFER',
+    amount: transfer.transferAmount,
+    status: 'PAID',
+    paidAt: now,
+  } satisfies Prisma.PaymentUncheckedUpdateInput;
+  try {
+    await prisma.$transaction(async (tx) => {
+      await updateIfUnchanged(
+        booking,
+        { status: 'CONFIRMED', paymentStatus: 'DEPOSITED', depositPaidAt: now },
+        tx,
+      );
+      await tx.payment.upsert({
+        where: { bookingId: booking.id },
+        create: { bookingId: booking.id, ...payment },
+        update: payment,
+      });
+    });
+  } catch (error) {
+    // Khách hủy đơn, hoặc SePay báo trùng, đúng lúc đang ghi. Lỗi khác (mất kết nối DB...)
+    // thì ném tiếp để SePay biết là chưa xong và gửi lại.
+    if (error instanceof AppError) return skip(`đơn ${code} vừa được thay đổi`);
+    throw error;
+  }
+  return { matched: true, code };
+};
+
 const updateBookingStatus = async (id: number, status: BookingStatus, admin: AuthUser) => {
   const booking = await getBookingById(id, admin);
   await changeStatus(booking, status);
@@ -355,6 +414,7 @@ export {
   getBookingById,
   cancelMyBooking,
   payDeposit,
+  receiveTransfer,
   updateBookingStatus,
   updatePaymentStatus,
 };
