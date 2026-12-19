@@ -3,8 +3,8 @@ import { Alert, Descriptions, Typography } from 'antd';
 import { formatPrice } from '../utils/format';
 import { DEPOSIT_ACCOUNT, getDepositQrUrl, getTransferContent } from '../utils/hotelInfo';
 
-// Mã QR chuyển khoản tiền cọc. QR chỉ giúp khách khỏi gõ tay, hệ thống KHÔNG tự biết tiền đã vào:
-// admin xem tài khoản ngân hàng rồi bấm "Đã nhận cọc".
+// Mã QR chuyển khoản tiền cọc, điền sẵn số tiền và mã đơn. Nhờ đúng 2 thông tin đó mà backend
+// khớp được tiền với đơn khi SePay báo có tiền vào. Chưa nối SePay thì admin bấm "Đã nhận cọc".
 const DepositQr = ({ booking }) => {
   const [isBroken, setIsBroken] = useState(false); // mất mạng hoặc VietQR lỗi
   const qrUrl = getDepositQrUrl(booking);

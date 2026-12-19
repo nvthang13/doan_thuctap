@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Descriptions, Result, Space, Spin } from 'antd';
 import { Link, useParams } from 'react-router-dom';
 import DepositQr from '../../components/DepositQr';
@@ -9,19 +9,30 @@ import { canPayDeposit } from '../../utils/bookingStatus';
 import { formatDate, formatPrice } from '../../utils/format';
 import { IS_MOCK_PAYMENT } from '../../utils/hotelInfo';
 
+const CHECK_INTERVAL = 5000; // ms
+
 const MyBookingsLink = () => (
   <Link to="/my-bookings">
     <Button type="primary">Xem đơn của tôi</Button>
   </Link>
 );
 
-// Trang trả cọc: khách quét QR để chuyển khoản thật, rồi chờ admin xác nhận đã nhận tiền.
+// Trang trả cọc: khách quét QR để chuyển khoản thật, trang tự cập nhật khi tiền vào.
 // Khi bật VITE_MOCK_PAYMENT (chỉ để demo) thì có thêm 2 nút giả lập kết quả giao dịch.
 const PaymentPage = () => {
   const { id } = useParams();
   const { data: booking, error, reload } = useApi(getBookingApi, { id });
   const [submitting, setSubmitting] = useState(null); // kết quả đang gửi: SUCCESS, FAILED hoặc null
   const [payError, setPayError] = useState(null);
+
+  // Tiền vào thì backend biết trước, trang này phải hỏi lại đều đặn mới biết theo.
+  // Nhận cọc xong (hoặc rời trang) thì isWaiting đổi, useEffect tự dọn và ngừng hỏi.
+  const isWaiting = Boolean(booking) && canPayDeposit(booking);
+  useEffect(() => {
+    if (!isWaiting) return undefined;
+    const timer = setInterval(reload, CHECK_INTERVAL);
+    return () => clearInterval(timer);
+  }, [isWaiting, reload]);
 
   const handlePay = async (result) => {
     setSubmitting(result);
@@ -50,7 +61,7 @@ const PaymentPage = () => {
   }
   if (!booking) return <Spin className="page-spin" size="large" />;
 
-  if (!canPayDeposit(booking)) {
+  if (!isWaiting) {
     const isDeposited = booking.status !== 'CANCELLED' && booking.depositPaidAt;
     return (
       <div className="container page">
@@ -59,7 +70,7 @@ const PaymentPage = () => {
           title={isDeposited ? 'Đã thanh toán tiền cọc' : 'Đơn này không cần thanh toán cọc'}
           subTitle={
             isDeposited
-              ? `Khách sạn đã nhận ${formatPrice(booking.depositAmount)} tiền cọc của đơn ${booking.code}.`
+              ? `Khách sạn đã nhận ${formatPrice(booking.depositAmount)} tiền cọc của đơn ${booking.code}.${booking.status === 'CONFIRMED' ? ' Đơn đã được xác nhận.' : ''}`
               : `Đơn ${booking.code} đã hủy hoặc không yêu cầu đặt cọc.`
           }
           extra={<MyBookingsLink />}
@@ -85,7 +96,7 @@ const PaymentPage = () => {
         <Alert
           type="info"
           showIcon
-          message="Quét mã bằng ứng dụng ngân hàng và giữ nguyên nội dung chuyển khoản. Khách sạn kiểm tra tài khoản rồi mới xác nhận, nên đơn chưa đổi trạng thái ngay."
+          message="Quét mã bằng ứng dụng ngân hàng và giữ nguyên số tiền, nội dung chuyển khoản. Trang này tự cập nhật khi khách sạn nhận được tiền."
         />
         {IS_MOCK_PAYMENT && (
           <Alert
