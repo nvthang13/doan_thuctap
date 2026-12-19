@@ -10,6 +10,11 @@ const envSchema = z.object({
     .string({ required_error: 'Thiếu JWT_SECRET' })
     .min(32, 'JWT_SECRET phải dài ít nhất 32 ký tự'),
   JWT_EXPIRES_IN: z.string().default('1d'),
+  // Biến môi trường luôn là chuỗi, nên đổi 'true'/'false' sang boolean. Mặc định tắt cho an toàn.
+  MOCK_PAYMENT: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   FRONTEND_URL: z.string().default('http://localhost:5173'),
 });
 

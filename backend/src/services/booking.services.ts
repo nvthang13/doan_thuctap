@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { BookingPaymentStatus, BookingStatus, Prisma } from '@prisma/client';
+import { env } from '../config/env';
 import prisma from '../config/prisma';
 import { AppError } from '../utils/AppError';
 import {
@@ -184,13 +185,18 @@ const listBookings = async (
 const getMyBookings = async (userId: number, { page, limit, status }: BookingQuery) =>
   listBookings({ userId, status }, page, limit);
 
+// Nội dung chuyển khoản là mã đơn không có dấu gạch: BK2612199F3A1C => BK261219-9F3A1C.
+// Nhờ vậy admin chép thẳng từ sao kê ngân hàng vào ô tìm kiếm. Từ khóa khác thì giữ nguyên.
+const restoreCodeDash = (keyword: string) =>
+  keyword.replace(/^(BK\d{6})([0-9A-F]{6})$/i, '$1-$2');
+
 // Admin: xem mọi đơn, tìm theo mã đơn / tên / email khách / số phòng
 const getAllBookings = async (query: AdminBookingQuery) => {
   const { page, limit, status, paymentStatus, keyword } = query;
   const where: Prisma.BookingWhereInput = { status, paymentStatus };
   if (keyword) {
     where.OR = [
-      { code: { contains: keyword } },
+      { code: { contains: restoreCodeDash(keyword) } },
       { user: { fullName: { contains: keyword } } },
       { user: { email: { contains: keyword } } },
       { room: { roomNumber: { contains: keyword } } },
@@ -262,6 +268,9 @@ const cancelMyBooking = async (id: number, user: AuthUser) => {
 // Với cổng thanh toán thật thì KHÔNG được tin kết quả do trình duyệt gửi lên như thế này,
 // mà phải nhận kết quả từ cổng và kiểm tra chữ ký.
 const payDeposit = async (id: number, result: PayDepositInput['result'], user: AuthUser) => {
+  // Ẩn nút ở frontend là chưa đủ: khách vẫn gọi thẳng API để thành "đã cọc" mà không trả tiền
+  if (!env.MOCK_PAYMENT) throw new AppError(403, 'Chức năng thanh toán giả lập đang tắt');
+
   const booking = await getOwnBooking(id, user);
   if (!canChangePayment(booking, 'DEPOSITED')) {
     throw new AppError(409, 'Đơn này không cần hoặc không còn trả cọc được nữa');

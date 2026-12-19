@@ -1,3 +1,4 @@
+import { env } from '../src/config/env';
 import prisma from '../src/config/prisma';
 import { api, createBooking, createRoomType, createUser, day, resetDatabase } from './helpers';
 
@@ -86,6 +87,25 @@ describe('Trả cọc online (giả lập)', () => {
     expect((await pay(id, {})).status).toBe(400);
     expect((await pay(id, { result: 'PAID' })).status).toBe(400);
     expect(await getPayments()).toHaveLength(0);
+  });
+
+  it('tắt chế độ giả lập thì gọi thẳng API cũng không trả được', async () => {
+    env.MOCK_PAYMENT = false;
+    try {
+      expect((await pay(id)).status).toBe(403);
+      expect(await getPayments()).toHaveLength(0);
+    } finally {
+      env.MOCK_PAYMENT = true;
+    }
+  });
+
+  it('admin tìm được đơn bằng nội dung chuyển khoản (mã đơn không có dấu gạch)', async () => {
+    await prisma.booking.update({ where: { id }, data: { code: 'BK261219-9F3A1C' } });
+    const search = async (keyword: string) =>
+      (await api.get('/api/v1/admin/bookings').set(admin.auth).query({ keyword })).body.meta.total;
+    expect(await search('BK2612199F3A1C')).toBe(1);
+    expect(await search('BK261219-9F3A1C')).toBe(1);
+    expect(await search('BK261219000000')).toBe(0);
   });
 
   it('admin hoàn cọc thì giao dịch online cũng thành đã hoàn', async () => {

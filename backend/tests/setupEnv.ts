@@ -4,3 +4,4 @@ import { getTestDatabaseUrl } from './testDatabase';
 // dotenv và Prisma không ghi đè biến đã có sẵn nên app sẽ dùng database test.
 process.env.DATABASE_URL = getTestDatabaseUrl();
 process.env.JWT_SECRET = 'khoa-bi-mat-chi-dung-khi-chay-test-tu-dong';
+process.env.MOCK_PAYMENT = 'true';
