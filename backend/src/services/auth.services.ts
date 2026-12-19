@@ -6,7 +6,7 @@ import { LoginInput, RegisterInput } from '../validators/auth.validator';
 import { getUserById, publicUserSelect } from './user.services';
 
 // Số vòng băm: càng cao càng khó dò mật khẩu nhưng càng chậm. 10 là mức thông dụng.
-export const SALT_ROUNDS = 10;
+const SALT_ROUNDS = 10;
 
 const register = async (input: RegisterInput) => {
   const existing = await prisma.user.findUnique({ where: { email: input.email } });

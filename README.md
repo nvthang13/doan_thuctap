@@ -20,6 +20,14 @@ npx prisma db seed            # nạp dữ liệu mẫu
 # 2. Frontend
 cd ../frontend
 npm install
+cp .env.example .env          # điền tài khoản ngân hàng để hiện mã QR, không bắt buộc
+```
+
+`backend/.env` đang được commit, nên bí mật riêng để ở `backend/.env.local` (không lên git, được ưu tiên hơn `.env`):
+
+```bash
+JWT_SECRET=chuỗi ngẫu nhiên từ 32 ký tự
+SEPAY_API_KEY=khóa tự đặt, nhập đúng khóa này bên SePay
 ```
 
 ## Chạy hằng ngày
@@ -44,6 +52,16 @@ Tài khoản mẫu:
 | --- | --- | --- |
 | Admin | admin@hotel.com | 123456 |
 | Khách | khach@hotel.com | 123456 |
+
+## Tự xác nhận khi khách chuyển cọc (không bắt buộc)
+
+SePay theo dõi tài khoản ngân hàng và gọi về `POST /api/v1/webhooks/sepay` khi có tiền vào. Máy cá nhân cần một địa chỉ công khai tạm thời:
+
+```bash
+cloudflared tunnel --url http://localhost:8080
+```
+
+Bên SePay tạo webhook "Có tiền vào", URL là `https://<địa chỉ vừa nhận>/api/v1/webhooks/sepay`, xác thực kiểu API Key. Chưa nối SePay thì admin bấm "Đã nhận cọc" bằng tay. Muốn demo không cần ngân hàng thì đặt `MOCK_PAYMENT=true` ở backend và `VITE_MOCK_PAYMENT=true` ở frontend.
 
 ## Nạp lại dữ liệu mẫu
 
@@ -75,7 +93,7 @@ backend/
   prisma/            schema, migration, dữ liệu mẫu
   src/
     routes/          khai báo URL, gắn middleware
-    middleware/      auth (JWT), validate (Zod), errorHandler
+    middleware/      auth (JWT), validate (Zod), sepay (khóa webhook), errorHandler
     validators/      schema Zod
     controllers/     nhận request, trả response
     services/        nghiệp vụ, gọi Prisma

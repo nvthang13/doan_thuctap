@@ -209,7 +209,7 @@ Test tự động gửi 20 yêu cầu cùng lúc khi còn 3 phòng: đúng 3 đ�
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING: khách đặt
-    PENDING --> CONFIRMED: admin xác nhận, đã nhận cọc
+    PENDING --> CONFIRMED: đã nhận cọc, admin xác nhận hoặc SePay tự xác nhận
     CONFIRMED --> CHECKED_IN: khách nhận phòng
     CHECKED_IN --> COMPLETED: khách trả phòng, đã thu đủ
     PENDING --> CANCELLED: khách hoặc admin hủy
