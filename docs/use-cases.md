@@ -14,7 +14,7 @@ flowchart LR
     user --> U4[Đặt phòng]
     user --> U5[Xem lịch sử đơn]
     user --> U6[Hủy đơn]
-    user --> U14[Trả cọc online, giả lập]
+    user --> U14[Trả cọc bằng mã QR]
     admin --> U7[Xem số liệu tổng quan]
     admin --> U8[Quản lý loại phòng, phòng, tiện nghi]
     admin --> U9[Quản lý đơn, đổi trạng thái]
@@ -48,20 +48,25 @@ Luồng ngoại lệ:
 - Bước 5: người khác vừa đặt phòng cuối cùng thì báo hết phòng, không tạo đơn.
 - Bước 5: ngày hoặc số khách không hợp lệ thì báo lỗi, không tạo đơn.
 
-## Đặc tả: Trả cọc online (giả lập)
+## Đặc tả: Trả cọc bằng mã QR
 
 | Mục | Nội dung |
 | --- | --- |
-| Tác nhân | Chủ đơn |
+| Tác nhân | Chủ đơn, quản trị viên |
 | Điều kiện trước | Đơn ở trạng thái `PENDING`, chưa đặt cọc và có tiền cọc |
-| Kết quả | Trạng thái tiền chuyển sang `DEPOSITED`, hệ thống lưu giao dịch. Đơn vẫn chờ admin xác nhận |
+| Kết quả | Trạng thái tiền chuyển sang `DEPOSITED`. Đơn vẫn chờ admin xác nhận |
 
-Luồng chính: khách bấm "Thanh toán cọc" sau khi đặt hoặc ở "Đơn của tôi", kiểm tra số tiền, bấm "Thanh toán", hệ thống báo đã thanh toán.
+Luồng chính:
+
+1. Khách bấm "Thanh toán cọc" sau khi đặt hoặc ở "Đơn của tôi".
+2. Hệ thống hiện mã QR có sẵn số tiền cọc và mã đơn.
+3. Khách quét mã và chuyển khoản bằng ứng dụng ngân hàng.
+4. Admin kiểm tra tài khoản ngân hàng, tìm đơn theo mã, bấm "Đã nhận cọc".
 
 Luồng ngoại lệ:
 
-- Giao dịch thất bại thì đơn giữ nguyên, khách được trả lại.
-- Đơn đã hủy hoặc đã đặt cọc thì báo lỗi 409, không ghi nhận tiền lần nữa.
+- Không tải được mã QR thì khách chuyển khoản theo thông tin ghi trên trang.
+- Đơn đã hủy hoặc đã đặt cọc thì không hiện mã QR nữa.
 
 ## Đặc tả: Hủy đơn
 

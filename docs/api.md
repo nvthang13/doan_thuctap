@@ -95,6 +95,7 @@ Body của `POST /bookings`:
 
 `POST /bookings/:id/payments` là thanh toán **giả lập**, không có tiền thật:
 
+- Chỉ dùng được khi backend bật `MOCK_PAYMENT=true` để demo. Mặc định tắt và trả 403.
 - Trả về đơn sau khi cập nhật. `SUCCESS` thì `paymentStatus` thành `DEPOSITED`; `FAILED` thì vẫn là `UNPAID` và được trả lại.
 - Số tiền do server lấy từ `depositAmount` của đơn.
 - Đơn đã cọc, đã hủy hoặc không cần cọc thì trả 409. Đơn của người khác thì trả 403.

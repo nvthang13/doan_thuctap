@@ -246,7 +246,13 @@ Hủy đơn chỉ làm được ở bước 0 đến 2. Đơn đã cọc mà h�
 
 Phần tiền còn lại chỉ thu khi khách đã nhận phòng, nên không có đơn nào trả đủ rồi mới hủy. Đơn tạo trước khi có tính năng này có tiền cọc bằng 0, không bị bắt cọc.
 
+### Trả cọc bằng mã QR
+
+Trang thanh toán hiện mã QR theo chuẩn VietQR, điền sẵn số tiền cọc và mã đơn (bỏ dấu gạch ngang vì ngân hàng thường xóa ký tự này, ô tìm đơn của admin nhận cả hai cách viết). Khách chuyển khoản thật vào tài khoản khách sạn. Hệ thống không kết nối với ngân hàng nên không tự biết tiền đã vào: admin kiểm tra tài khoản rồi bấm "Đã nhận cọc". Muốn tự động thì cần dịch vụ báo có giao dịch gọi về server, đây là hướng phát triển.
+
 ### Trả cọc online (giả lập)
+
+Chỉ bật khi demo bằng `MOCK_PAYMENT`, mặc định tắt.
 
 Một transaction gồm hai việc: đổi `Booking.paymentStatus` sang `DEPOSITED`, rồi ghi `Payment` với `method = ONLINE`, `status = PAID`. Một việc lỗi thì cả hai đều không được lưu. Đơn được cập nhật trước nên bị khóa, khách bấm trả nhiều lần cùng lúc thì chỉ một lần thành công.
 
