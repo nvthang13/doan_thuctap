@@ -3,6 +3,9 @@ import axios from './axios';
 // Khách
 export const createBookingApi = (values) => axios.post('/bookings', values);
 export const getMyBookingsApi = (params) => axios.get('/bookings', { params });
+export const getBookingApi = ({ id }) => axios.get(`/bookings/${id}`);
+// Trả cọc giả lập. result: SUCCESS hoặc FAILED
+export const payDepositApi = (id, result) => axios.post(`/bookings/${id}/payments`, { result });
 export const cancelBookingApi = (id) => axios.patch(`/bookings/${id}/cancel`);
 
 // Admin

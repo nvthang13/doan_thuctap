@@ -13,6 +13,7 @@ import HomePage from '../pages/client/HomePage';
 import LoginPage from '../pages/client/LoginPage';
 import MyBookingsPage from '../pages/client/MyBookingsPage';
 import NotFoundPage from '../pages/client/NotFoundPage';
+import PaymentPage from '../pages/client/PaymentPage';
 import RegisterPage from '../pages/client/RegisterPage';
 import RoomDetailPage from '../pages/client/RoomDetailPage';
 import RoomListPage from '../pages/client/RoomListPage';
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
         element: <PrivateRoute />,
         children: [
           { path: 'booking', element: <BookingPage /> },
+          { path: 'bookings/:id/payment', element: <PaymentPage /> },
           { path: 'my-bookings', element: <MyBookingsPage /> },
         ],
       },

@@ -9,7 +9,7 @@ import PriceSummary from '../../components/PriceSummary';
 import RoomImage from '../../components/RoomImage';
 import { useApi } from '../../hooks/useApi';
 import { cancelBookingApi, getMyBookingsApi } from '../../services/booking.service';
-import { canCancel, STATUS_OPTIONS } from '../../utils/bookingStatus';
+import { canCancel, canPayDeposit, STATUS_OPTIONS } from '../../utils/bookingStatus';
 import { formatDate, formatGuests, formatPrice } from '../../utils/format';
 
 const PAGE_SIZE = 5;
@@ -69,9 +69,7 @@ const BookingItem = ({ booking, onCancel }) => (
         </Popconfirm>
       )}
     </div>
-    {booking.status === 'PENDING' &&
-      booking.paymentStatus === 'UNPAID' &&
-      booking.depositAmount > 0 && <DepositGuide booking={booking} />}
+    {canPayDeposit(booking) && <DepositGuide booking={booking} />}
   </article>
 );
 

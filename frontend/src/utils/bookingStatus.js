@@ -25,6 +25,10 @@ export const PAYMENT_OPTIONS = Object.entries(PAYMENT_STATUS).map(([value, { lab
   label,
 }));
 
+// Khách còn trả cọc được không. Chỉ để ẩn hiện nút, backend vẫn kiểm tra lại.
+export const canPayDeposit = ({ status, paymentStatus, depositAmount }) =>
+  status === 'PENDING' && paymentStatus === 'UNPAID' && depositAmount > 0;
+
 // Nhãn tiền của một đơn. Phần lớn lấy thẳng ở bảng trên, trừ 3 trường hợp:
 export const getPaymentTag = ({ status, paymentStatus, depositAmount }) => {
   // Đơn đã hủy mà tiền vẫn "đã cọc" nghĩa là khách sạn còn phải trả lại tiền cho khách

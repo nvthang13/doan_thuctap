@@ -88,6 +88,12 @@ const otherColumns = [
   },
 ];
 
+// Trả online thất bại rồi mới nộp tại quầy thì giao dịch vẫn còn, nhưng ở trạng thái FAILED
+const getDepositMethod = ({ depositPaidAt, payment }) => {
+  if (!depositPaidAt) return null;
+  return payment && payment.status !== 'FAILED' ? 'Online' : 'Chuyển khoản hoặc tại quầy';
+};
+
 // Chi tiết hiện khi bấm dấu cộng ở đầu dòng. Mục nào chưa có thì bỏ qua.
 const BookingDetails = ({ booking }) => {
   const items = [
@@ -95,6 +101,7 @@ const BookingDetails = ({ booking }) => {
     ['Email khách', booking.user.email],
     ['Đặt lúc', formatDateTime(booking.createdAt)],
     ['Nhận cọc lúc', formatDateTime(booking.depositPaidAt)],
+    ['Hình thức cọc', getDepositMethod(booking)],
     ['Thu đủ lúc', formatDateTime(booking.paidAt)],
     ['Hoàn cọc lúc', formatDateTime(booking.refundedAt)],
     [
