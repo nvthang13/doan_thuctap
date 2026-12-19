@@ -24,10 +24,6 @@ export const formatGuests = ({ adults, children }) =>
     ? `${adults}\u00a0người\u00a0lớn, ${children}\u00a0trẻ\u00a0em`
     : `${adults}\u00a0người\u00a0lớn`;
 
-// Phòng 4 khách nhưng chỉ 2 người lớn -> "4 khách (2 người lớn)"
-export const formatCapacity = ({ capacity, maxAdults }) =>
-  maxAdults < capacity ? `${capacity} khách (${maxAdults} người lớn)` : `${capacity} khách`;
-
 // Cho ô nhập tiền InputNumber: hiện 1.500.000 nhưng giá trị vẫn là số 1500000
 export const priceInputProps = {
   min: 0,

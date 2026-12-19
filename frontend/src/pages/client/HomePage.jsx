@@ -1,12 +1,12 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Form, InputNumber, Spin } from 'antd';
+import { Button, Form, Select, Spin } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import ErrorBox from '../../components/ErrorBox';
 import RoomTypeCard from '../../components/RoomTypeCard';
 import StayRangePicker from '../../components/StayRangePicker';
 import { useApi } from '../../hooks/useApi';
 import { getRoomTypesApi } from '../../services/roomType.service';
-import { rangeToStay, toQueryString } from '../../utils/stay';
+import { ADULT_OPTIONS, CHILD_OPTIONS, rangeToStay, toQueryString } from '../../utils/stay';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -41,15 +41,11 @@ const HomePage = () => {
             >
               <StayRangePicker size="large" />
             </Form.Item>
-            <Form.Item
-              name="adults"
-              label="Người lớn"
-              rules={[{ required: true, message: 'Nhập số người lớn' }]}
-            >
-              <InputNumber size="large" min={1} max={20} precision={0} style={{ width: '100%' }} />
+            <Form.Item name="adults" label="Người lớn (từ 12 tuổi)">
+              <Select size="large" options={ADULT_OPTIONS} />
             </Form.Item>
-            <Form.Item name="children" label="Trẻ em">
-              <InputNumber size="large" min={0} max={20} precision={0} style={{ width: '100%' }} />
+            <Form.Item name="children" label="Trẻ em (dưới 12 tuổi)">
+              <Select size="large" options={CHILD_OPTIONS} />
             </Form.Item>
             <Button type="primary" size="large" htmlType="submit" icon={<SearchOutlined />}>
               Tìm phòng

@@ -1,12 +1,11 @@
 import { ExpandOutlined, HomeOutlined, TeamOutlined } from '@ant-design/icons';
-import { formatCapacity } from '../utils/format';
 
 // Dòng thông số: số khách, loại giường, diện tích
 const RoomSpecs = ({ roomType }) => (
   <div className="specs">
     <span>
       <TeamOutlined />
-      Tối đa {formatCapacity(roomType)}
+      Tối đa {roomType.capacity} khách
     </span>
     {roomType.bedType && (
       <span>

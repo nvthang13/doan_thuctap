@@ -326,6 +326,31 @@ p {
   align-items: start;
 }
 
+/* Nút chọn số người: tách rời từng nút để xuống dòng vẫn gọn */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choices .ant-radio-button-wrapper {
+  min-width: 36px;
+  padding: 0 10px;
+  text-align: center;
+  border-inline-start-width: 1px;
+  border-radius: 8px;
+}
+
+.choices .ant-radio-button-wrapper::before {
+  display: none;
+}
+
+.choices-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .split.filter-left {
   grid-template-columns: 300px minmax(0, 1fr);
 }

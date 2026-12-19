@@ -16,15 +16,17 @@ export const rangeToStay = (range) => ({
 export const stayToRange = ({ checkIn, checkOut }) =>
   checkIn && checkOut ? [dayjs(checkIn), dayjs(checkOut)] : undefined;
 
-// Cùng quy tắc với findCapacityError ở backend, để báo ngay khi khách đang nhập.
-// Backend vẫn kiểm tra lại lúc đặt phòng.
-export const findCapacityError = ({ capacity, maxAdults }, { adults, children }) => {
-  if (adults > maxAdults) return `Loại phòng này chỉ ở tối đa ${maxAdults} người lớn`;
-  if (adults + children > capacity) {
-    return `Loại phòng này chỉ ở tối đa ${capacity} khách, tính cả trẻ em`;
-  }
-  return null;
-};
+// Các lựa chọn số khách dùng chung cho trang chủ, bộ lọc và trang chi tiết: [{ value: 1, label: 1 }...]
+export const toNumberOptions = (from, to) =>
+  Array.from({ length: to - from + 1 }, (_, index) => ({ value: from + index, label: from + index }));
+
+export const ADULT_OPTIONS = toNumberOptions(1, 6);
+export const CHILD_OPTIONS = toNumberOptions(0, 4); // tối đa 4, khớp MAX_CHILDREN ở backend
+
+// Cùng quy tắc với findCapacityError ở backend: trẻ dưới 12 tuổi không tính vào số khách.
+// Vẫn cần kiểm tra dù chỉ được bấm chọn, vì số khách có thể đến từ URL của trang tìm phòng.
+export const findCapacityError = ({ capacity }, { adults }) =>
+  adults > capacity ? `Loại phòng này chỉ ở tối đa ${capacity} khách từ 12 tuổi` : null;
 
 // Bỏ các ô để trống rồi ghép thành chuỗi query
 export const toQueryString = (values) =>

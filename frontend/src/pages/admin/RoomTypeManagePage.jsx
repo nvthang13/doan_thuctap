@@ -13,7 +13,7 @@ import {
   getRoomTypesApi,
   updateRoomTypeApi,
 } from '../../services/roomType.service';
-import { formatCapacity, formatPrice, priceInputProps } from '../../utils/format';
+import { formatPrice, priceInputProps } from '../../utils/format';
 
 const PAGE_SIZE = 10;
 
@@ -86,7 +86,7 @@ const RoomTypeManagePage = () => {
     },
     { title: 'Tên loại phòng', dataIndex: 'name' },
     { title: 'Giá mỗi đêm', dataIndex: 'pricePerNight', align: 'right', render: formatPrice },
-    { title: 'Sức chứa', render: (_, roomType) => formatCapacity(roomType) },
+    { title: 'Sức chứa', render: (_, roomType) => `${roomType.capacity} khách` },
     { title: 'Số phòng', dataIndex: 'totalRooms', align: 'right' },
     {
       title: 'Thao tác',
@@ -170,31 +170,13 @@ const RoomTypeManagePage = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="capacity"
-                label="Số khách tối đa (cả trẻ em)"
+                label="Số khách tối đa (từ 12 tuổi)"
                 rules={[{ required: true, message: 'Vui lòng nhập sức chứa' }]}
               >
                 <InputNumber min={1} max={20} precision={0} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
-              <Form.Item
-                name="maxAdults"
-                label="Số người lớn tối đa"
-                dependencies={['capacity']}
-                rules={[
-                  { required: true, message: 'Vui lòng nhập số người lớn tối đa' },
-                  ({ getFieldValue }) => ({
-                    validator: (_, value) =>
-                      value > getFieldValue('capacity')
-                        ? Promise.reject(new Error('Không được lớn hơn số khách tối đa'))
-                        : Promise.resolve(),
-                  }),
-                ]}
-              >
-                <InputNumber min={1} max={20} precision={0} style={{ width: '100%' }} />
-              </Form.Item>
-            </Col>
-            <Col span={24}>
               <Form.Item name="bedType" label="Loại giường">
                 <Input maxLength={100} placeholder="1 giường đôi" />
               </Form.Item>

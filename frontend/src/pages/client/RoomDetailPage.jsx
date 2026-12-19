@@ -1,5 +1,5 @@
 import { CheckOutlined } from '@ant-design/icons';
-import { Alert, Button, Col, Form, Image, InputNumber, Row, Spin } from 'antd';
+import { Alert, Button, Col, Form, Image, Radio, Row, Spin } from 'antd';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ErrorBox from '../../components/ErrorBox';
 import PriceSummary from '../../components/PriceSummary';
@@ -8,7 +8,14 @@ import StayRangePicker from '../../components/StayRangePicker';
 import { useApi } from '../../hooks/useApi';
 import { getRoomTypeApi } from '../../services/roomType.service';
 import { formatPrice } from '../../utils/format';
-import { findCapacityError, rangeToStay, stayToRange, toQueryString } from '../../utils/stay';
+import {
+  CHILD_OPTIONS,
+  findCapacityError,
+  rangeToStay,
+  stayToRange,
+  toNumberOptions,
+  toQueryString,
+} from '../../utils/stay';
 
 // Khung bên phải: chọn ngày, xem còn phòng không, tính tiền
 const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
@@ -37,34 +44,26 @@ const BookingBox = ({ roomType, stay, guests, isLoading, onChange }) => {
             onChange={(range) => onChange(rangeToStay(range))}
           />
         </Form.Item>
-        <Row gutter={12}>
-          <Col span={12}>
-            <Form.Item label="Người lớn" htmlFor="adults">
-              <InputNumber
-                id="adults"
-                min={1}
-                max={20}
-                precision={0}
-                value={guests.adults}
-                onChange={(value) => onChange({ adults: value ?? 1 })}
-                style={{ width: '100%' }}
-              />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label="Trẻ em" htmlFor="children">
-              <InputNumber
-                id="children"
-                min={0}
-                max={20}
-                precision={0}
-                value={guests.children}
-                onChange={(value) => onChange({ children: value ?? 0 })}
-                style={{ width: '100%' }}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
+        <Form.Item label="Người lớn (từ 12 tuổi)">
+          <Radio.Group
+            className="choices"
+            optionType="button"
+            buttonStyle="solid"
+            options={toNumberOptions(1, roomType.capacity)}
+            value={guests.adults}
+            onChange={(event) => onChange({ adults: event.target.value })}
+          />
+        </Form.Item>
+        <Form.Item label="Trẻ em (dưới 12 tuổi)" extra="Không tính vào số khách của phòng">
+          <Radio.Group
+            className="choices"
+            optionType="button"
+            buttonStyle="solid"
+            options={CHILD_OPTIONS}
+            value={guests.children}
+            onChange={(event) => onChange({ children: event.target.value })}
+          />
+        </Form.Item>
       </Form>
 
       {capacityError && <Alert type="error" message={capacityError} style={{ marginBottom: 12 }} />}

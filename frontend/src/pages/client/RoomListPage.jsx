@@ -1,13 +1,18 @@
 import { useEffect } from 'react';
-import { Button, Col, Empty, Form, InputNumber, Pagination, Row, Select, Spin } from 'antd';
+import { Button, Empty, Form, Pagination, Radio, Select, Spin } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import ErrorBox from '../../components/ErrorBox';
 import RoomTypeCard from '../../components/RoomTypeCard';
 import StayRangePicker from '../../components/StayRangePicker';
 import { useApi } from '../../hooks/useApi';
 import { getRoomTypesApi } from '../../services/roomType.service';
-import { priceInputProps } from '../../utils/format';
-import { rangeToStay, stayToRange, toQueryString } from '../../utils/stay';
+import {
+  ADULT_OPTIONS,
+  CHILD_OPTIONS,
+  rangeToStay,
+  stayToRange,
+  toQueryString,
+} from '../../utils/stay';
 
 const PAGE_SIZE = 4;
 
@@ -16,6 +21,15 @@ const SORT_OPTIONS = [
   { value: 'price_asc', label: 'Giá thấp đến cao' },
   { value: 'price_desc', label: 'Giá cao đến thấp' },
   { value: 'capacity_desc', label: 'Sức chứa lớn nhất' },
+];
+
+// Giá trị dạng "giá từ-giá đến", để trống một đầu nghĩa là không giới hạn đầu đó
+const PRICE_OPTIONS = [
+  { value: '-', label: 'Tất cả mức giá' },
+  { value: '-700000', label: 'Đến 700.000 ₫' },
+  { value: '700000-1000000', label: '700.000 đến 1.000.000 ₫' },
+  { value: '1000000-2000000', label: '1.000.000 đến 2.000.000 ₫' },
+  { value: '2000000-', label: 'Từ 2.000.000 ₫' },
 ];
 
 // URL là nơi DUY NHẤT giữ bộ lọc. Luồng chạy:
@@ -32,15 +46,30 @@ const RoomListPage = () => {
   const [form] = Form.useForm();
   const queryString = searchParams.toString();
   useEffect(() => {
-    const { adults, children, minPrice, maxPrice, ...stay } = Object.fromEntries(
+    const { adults, children, minPrice = '', maxPrice = '', ...stay } = Object.fromEntries(
       new URLSearchParams(queryString),
     );
-    form.setFieldsValue({ range: stayToRange(stay), adults, children, minPrice, maxPrice });
+    form.setFieldsValue({
+      range: stayToRange(stay),
+      adults: Number(adults) || 1, // trên URL là chuỗi, các nút chọn dùng số
+      children: Number(children) || 0,
+      price: `${minPrice}-${maxPrice}`,
+    });
   }, [form, queryString]);
 
   // Đổi điều kiện lọc thì phải về trang 1, nên không giữ lại page cũ
-  const handleFilter = ({ range, ...rest }) => {
-    setSearchParams(toQueryString({ ...rangeToStay(range), ...rest, sort: filters.sort }));
+  const handleFilter = ({ range, price, adults: adultCount, children: childCount }) => {
+    const [minPrice, maxPrice] = price.split('-');
+    setSearchParams(
+      toQueryString({
+        ...rangeToStay(range),
+        adults: adultCount,
+        children: childCount,
+        minPrice,
+        maxPrice,
+        sort: filters.sort,
+      }),
+    );
   };
 
   const updateUrl = (changes) => setSearchParams(toQueryString({ ...filters, ...changes }));
@@ -55,38 +84,28 @@ const RoomListPage = () => {
           <Form.Item name="range" label="Ngày nhận và trả phòng">
             <StayRangePicker />
           </Form.Item>
-          <Row gutter={12}>
-            <Col span={12}>
-              <Form.Item name="adults" label="Người lớn">
-                <InputNumber min={1} max={20} precision={0} style={{ width: '100%' }} />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="children" label="Trẻ em">
-                <InputNumber min={0} max={20} precision={0} style={{ width: '100%' }} />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Form.Item name="minPrice" label="Giá mỗi đêm từ">
-            <InputNumber {...priceInputProps} addonAfter="₫" style={{ width: '100%' }} />
+          <Form.Item name="adults" label="Người lớn (từ 12 tuổi)">
+            <Radio.Group
+              className="choices"
+              optionType="button"
+              buttonStyle="solid"
+              options={ADULT_OPTIONS}
+            />
           </Form.Item>
           <Form.Item
-            name="maxPrice"
-            label="Đến"
-            dependencies={['minPrice']}
-            rules={[
-              ({ getFieldValue }) => ({
-                validator: (_, value) => {
-                  const minPrice = getFieldValue('minPrice');
-                  const isWrong = value && minPrice && Number(value) < Number(minPrice);
-                  return isWrong
-                    ? Promise.reject(new Error('Phải lớn hơn giá từ'))
-                    : Promise.resolve();
-                },
-              }),
-            ]}
+            name="children"
+            label="Trẻ em (dưới 12 tuổi)"
+            extra="Không tính vào số khách của phòng"
           >
-            <InputNumber {...priceInputProps} addonAfter="₫" style={{ width: '100%' }} />
+            <Radio.Group
+              className="choices"
+              optionType="button"
+              buttonStyle="solid"
+              options={CHILD_OPTIONS}
+            />
+          </Form.Item>
+          <Form.Item name="price" label="Giá mỗi đêm">
+            <Radio.Group className="choices-vertical" options={PRICE_OPTIONS} />
           </Form.Item>
           <Button type="primary" htmlType="submit" block>
             Tìm phòng
