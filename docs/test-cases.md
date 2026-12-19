@@ -25,9 +25,9 @@ Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu **trong 
 | --- | --- | --- | --- |
 | TP01 | Trang chủ, chọn ngày và bấm Tìm phòng | Sang trang danh sách, ô ngày đã điền sẵn | |
 | TP02 | Mở lịch chọn ngày | Không bấm được ngày trong quá khứ | |
-| TP03 | Lọc 2 người lớn và 2 trẻ em | Chỉ hiện Phòng Gia đình và Suite Tổng thống | |
-| TP04 | Lọc giá từ 800.000 đến 2.000.000 | Chỉ hiện loại phòng trong khoảng giá | |
-| TP05 | Nhập giá từ lớn hơn giá đến | Báo lỗi ở ô "Đến" | |
+| TP03 | Chọn 3 người lớn và 2 trẻ em rồi tìm | Chỉ hiện Phòng Gia đình, Executive Suite và Suite Tổng thống | |
+| TP04 | Chọn giá 1.000.000 đến 2.000.000 | Chỉ hiện Phòng Gia đình | |
+| TP05 | Chọn lại "Tất cả mức giá" rồi tìm | Hiện lại đủ các loại phòng | |
 | TP06 | Sắp xếp giá thấp đến cao | Danh sách đúng thứ tự giá | |
 | TP07 | Bấm sang trang 2 | Hiện các loại phòng còn lại | |
 | TP08 | Lọc, mở chi tiết, bấm Back | Bộ lọc cũ còn nguyên | |
@@ -52,11 +52,11 @@ Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu **trong 
 
 | Mã | Các bước | Kết quả mong đợi | Kết quả |
 | --- | --- | --- | --- |
-| TE01 | Phòng Gia đình, nhập 3 người lớn | Báo tối đa 2 người lớn, nút Đặt phòng bị khóa | |
-| TE02 | Phòng Gia đình, nhập 2 người lớn và 3 trẻ em | Báo tối đa 4 khách tính cả trẻ em, nút bị khóa | |
-| TE03 | Đặt Phòng Gia đình 2 người lớn và 2 trẻ em | Thành công, đơn ghi "2 người lớn, 2 trẻ em", giá bằng giá 2 người lớn | |
+| TE01 | Mở Phòng Gia đình | Chỉ có nút chọn từ 1 đến 4 người lớn, không tự gõ số được | |
+| TE02 | Tìm với 6 người lớn, sửa địa chỉ sang trang Phòng Gia đình, giữ `adults=6` | Báo tối đa 4 khách từ 12 tuổi, nút Đặt phòng bị khóa | |
+| TE03 | Đặt Phòng Standard (2 khách) với 2 người lớn và 2 trẻ em | Thành công, đơn ghi "2 người lớn, 2 trẻ em", giá bằng giá 2 người lớn | |
 | TE04 | Postman: đặt phòng với `adults: 0` | Trả 400, báo phải có ít nhất 1 người lớn | |
-| TE05 | Admin nhập số người lớn tối đa lớn hơn số khách tối đa | Báo lỗi ở ô số người lớn tối đa | |
+| TE05 | Postman: đặt phòng với `children: 5` | Trả 400, báo mỗi phòng tối đa 4 trẻ dưới 12 tuổi | |
 
 ## Đặt cọc
 

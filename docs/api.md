@@ -49,8 +49,8 @@ Query của `GET /room-types` (đều không bắt buộc):
 | Tên | Ý nghĩa |
 | --- | --- |
 | `checkIn`, `checkOut` | Phải gửi cả hai. Chỉ trả loại còn phòng trống, kèm `availableRooms` |
-| `adults` | Số người lớn, mặc định 1. Chỉ trả loại phòng có `maxAdults` từ số này trở lên |
-| `children` | Số trẻ em, mặc định 0. Chỉ trả loại phòng có `capacity` đủ cho cả người lớn và trẻ em |
+| `adults` | Số người từ 12 tuổi, mặc định 1. Chỉ trả loại phòng có `capacity` từ số này trở lên |
+| `children` | Số trẻ dưới 12 tuổi, từ 0 đến 4, mặc định 0. Không tính vào sức chứa nên không ảnh hưởng kết quả |
 | `minPrice`, `maxPrice` | Khoảng giá mỗi đêm |
 | `sort` | `newest` (mặc định), `price_asc`, `price_desc`, `capacity_desc` |
 | `page`, `limit` | Mặc định 1 và 10, `limit` tối đa 100 |
@@ -91,7 +91,7 @@ Body của `POST /bookings`:
 
 - `children` và `note` không bắt buộc.
 - Phòng cụ thể, tiền giảm, tổng tiền và tiền cọc do server tự quyết định. Client có gửi `totalPrice` hay `discountAmount` cũng bị bỏ qua.
-- Vượt sức chứa thì trả 400 kèm ô sai (`adults` hoặc `children`). Hết phòng thì trả 409.
+- Trẻ dưới 12 tuổi không tính vào sức chứa. Số người từ 12 tuổi vượt `capacity`, hoặc quá 4 trẻ, thì trả 400 kèm ô sai. Hết phòng thì trả 409.
 
 `POST /bookings/:id/payments` là thanh toán **giả lập**, không có tiền thật:
 
@@ -128,7 +128,7 @@ Các trường tiền của một đơn:
 | GET | `/admin/booked-rooms` | Các đơn đang giữ phòng, xếp theo số phòng. Query: `from, to, page, limit` |
 | POST | `/admin/amenities` | Body: `name` |
 | PUT / DELETE | `/admin/amenities/:id` | |
-| POST | `/admin/room-types` | `name, pricePerNight, capacity, maxAdults?, description?, bedType?, areaM2?, amenityIds?, imageUrls?` |
+| POST | `/admin/room-types` | `name, pricePerNight, capacity, description?, bedType?, areaM2?, amenityIds?, imageUrls?` |
 | PUT / DELETE | `/admin/room-types/:id` | Không xóa được khi còn phòng |
 | GET | `/admin/rooms` | Query: `roomTypeId, status, page, limit` |
 | POST | `/admin/rooms` | `roomNumber, roomTypeId, floor?, status?` |

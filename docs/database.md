@@ -28,8 +28,8 @@ erDiagram
         int id PK
         string name
         decimal pricePerNight
-        int capacity "tổng khách, cả trẻ em"
-        int maxAdults "số người lớn tối đa"
+        int capacity "số khách từ 12 tuổi"
+        int maxAdults "không còn dùng"
         string bedType
         int areaM2
     }
@@ -47,7 +47,7 @@ erDiagram
         int roomId FK
         date checkIn
         date checkOut
-        int guests "adults + children"
+        int guests "số khách tính vào sức chứa"
         int adults
         int children
         decimal pricePerNight "giá lúc đặt"
@@ -106,7 +106,7 @@ Bảng `Payment` lưu giao dịch trả cọc được ghi nhận tự động (
 - **Không lưu số tiền còn lại.** Số này tính được từ `totalPrice`, `depositAmount` và `paymentStatus`, lưu thêm thì có ngày bị lệch.
 - **Khuyến mãi gắn với loại phòng, không gắn với số phòng.** Khách chọn loại phòng, hệ thống mới gán phòng, nên gắn theo số phòng thì giá khách xem có thể khác giá bị tính.
 - **Cột `appliesToAll` riêng.** Nếu quy ước "danh sách rỗng là áp dụng tất cả" thì khi xóa loại phòng cuối cùng của một chương trình, chương trình đó tự biến thành giảm giá cho cả khách sạn.
-- **Giữ cột `guests` dù bằng `adults + children`.** Migration chỉ thêm cột mới nên dữ liệu cũ còn nguyên. Chỉ hàm `createBooking` được ghi 3 cột này.
+- **Trẻ dưới 12 tuổi không tính là khách.** Đơn mới có `guests` bằng `adults`, còn `children` lưu riêng để khách sạn chuẩn bị. Cột `RoomType.maxAdults` không còn dùng nhưng giữ lại để không mất dữ liệu cũ.
 - **`checkIn`, `checkOut` kiểu `DATE`.** Không có giờ nên không bị lệch múi giờ.
 - **Tiền dùng `DECIMAL`.** Kiểu số thực có thể làm tròn sai.
 
@@ -143,18 +143,18 @@ Danh sách này dùng lại đúng điều kiện trùng lịch ở trên, nên 
 
 ## Sức chứa
 
-Mỗi loại phòng có 2 giới hạn: `maxAdults` cho người lớn và `capacity` cho tổng số khách. Trẻ em được dùng chỗ trống của người lớn. Trẻ em ở miễn phí nhưng vẫn tính vào sức chứa.
+Khách là người từ 12 tuổi (`adults`). Trẻ dưới 12 tuổi (`children`) ở miễn phí, được ghi vào đơn nhưng không tính vào sức chứa. Mỗi phòng nhận tối đa 4 trẻ.
 
-Ví dụ phòng 3 khách, tối đa 2 người lớn:
+Ví dụ phòng 2 khách:
 
-| Người lớn + trẻ em | Kết quả | Lý do |
+| Từ 12 tuổi + dưới 12 tuổi | Kết quả | Lý do |
 | --- | --- | --- |
-| 2 + 1 | Đặt được | 2 ≤ 2 và 3 ≤ 3 |
-| 1 + 2 | Đặt được | 1 ≤ 2 và 3 ≤ 3 |
-| 3 + 0 | Không | Quá 2 người lớn |
-| 2 + 2 | Không | Tổng 4 khách, quá 3 |
+| 2 + 0 | Đặt được | 2 ≤ 2 |
+| 2 + 2 | Đặt được | Trẻ em không tính |
+| 3 + 0 | Không | 3 khách, quá 2 |
+| 2 + 5 | Không | Quá 4 trẻ |
 
-Zod chỉ kiểm tra từng con số (số nguyên, không âm). Giới hạn phụ thuộc loại phòng khách chọn nên phải kiểm tra trong service.
+Zod kiểm tra từng con số (số nguyên, không âm, tối đa 4 trẻ). Giới hạn phụ thuộc loại phòng khách chọn nên phải kiểm tra trong service.
 
 ## Tính tiền
 

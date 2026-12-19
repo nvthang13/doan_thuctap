@@ -34,7 +34,7 @@ flowchart LR
 
 Luồng chính:
 
-1. Khách chọn ngày nhận, ngày trả, số người lớn và số trẻ em ở trang chi tiết.
+1. Khách chọn ngày nhận, ngày trả, số người lớn (từ 12 tuổi) và số trẻ em (dưới 12 tuổi) ở trang chi tiết.
 2. Hệ thống hiện số phòng còn trống, tiền giảm nếu trúng dịp lễ, tổng tiền và tiền cọc.
 3. Khách bấm "Đặt phòng". Nếu chưa đăng nhập, hệ thống chuyển sang trang đăng nhập rồi quay lại.
 4. Khách xem lại thông tin, nhập ghi chú và xác nhận.
@@ -43,7 +43,7 @@ Luồng chính:
 
 Luồng ngoại lệ:
 
-- Bước 1: số khách vượt sức chứa thì báo giới hạn của loại phòng và khóa nút đặt.
+- Bước 1: số khách từ 12 tuổi vượt sức chứa thì báo giới hạn của loại phòng và khóa nút đặt.
 - Bước 2: hết phòng thì hiện thông báo và khóa nút đặt.
 - Bước 5: người khác vừa đặt phòng cuối cùng thì báo hết phòng, không tạo đơn.
 - Bước 5: ngày hoặc số khách không hợp lệ thì báo lỗi, không tạo đơn.
