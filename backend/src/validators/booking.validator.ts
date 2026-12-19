@@ -55,6 +55,12 @@ export const updatePaymentStatusSchema = z.object({
   paymentStatus: z.nativeEnum(BookingPaymentStatus),
 });
 
+// Kết quả khách chọn ở trang thanh toán giả lập. Không có số tiền: server tự lấy từ đơn.
+export const payDepositSchema = z.object({
+  result: z.enum(['SUCCESS', 'FAILED']),
+});
+
+export type PayDepositInput = z.infer<typeof payDepositSchema>;
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export type BookingQuery = z.infer<typeof bookingQuerySchema>;
 export type AdminBookingQuery = z.infer<typeof adminBookingQuerySchema>;

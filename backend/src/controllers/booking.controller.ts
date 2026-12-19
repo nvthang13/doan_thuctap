@@ -27,6 +27,15 @@ export const cancelMyBooking: RequestHandler = async (_req, res) => {
   sendSuccess(res, booking, { message: 'Đã hủy đơn đặt phòng' });
 };
 
+export const payDeposit: RequestHandler = async (_req, res) => {
+  const { user, params, body } = res.locals;
+  const booking = await bookingService.payDeposit(params.id, body.result, user);
+  // Giao dịch thất bại vẫn trả 200 vì server đã ghi nhận đúng; frontend xem paymentStatus để biết
+  const message =
+    body.result === 'SUCCESS' ? 'Đã thanh toán tiền cọc' : 'Thanh toán không thành công';
+  sendSuccess(res, booking, { message });
+};
+
 // ----- Admin -----
 
 export const getAllBookings: RequestHandler = async (_req, res) => {

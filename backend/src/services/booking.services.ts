@@ -19,6 +19,7 @@ import {
   BookedRoomsQuery,
   BookingQuery,
   CreateBookingInput,
+  PayDepositInput,
 } from '../validators/booking.validator';
 import { getQuote } from './pricing.services';
 
@@ -38,6 +39,7 @@ const bookingInclude = {
     },
   },
   user: { select: { id: true, fullName: true, email: true, phone: true } },
+  payment: { select: { method: true, status: true } }, // null nếu khách chưa từng trả online
 } satisfies Prisma.BookingInclude;
 
 type BookingRecord = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
@@ -224,8 +226,9 @@ const getBookingById = async (id: number, viewer: AuthUser) => {
 const updateIfUnchanged = async (
   { id, status, paymentStatus }: FormattedBooking,
   data: Prisma.BookingUpdateManyMutationInput,
+  db: Prisma.TransactionClient = prisma, // truyền tx vào khi đang ở trong một transaction
 ) => {
-  const { count } = await prisma.booking.updateMany({ where: { id, status, paymentStatus }, data });
+  const { count } = await db.booking.updateMany({ where: { id, status, paymentStatus }, data });
   if (count === 0) throw new AppError(409, 'Đơn vừa được cập nhật, vui lòng tải lại trang');
 };
 
@@ -240,13 +243,56 @@ const changeStatus = async (booking: FormattedBooking, to: BookingStatus) => {
   await updateIfUnchanged(booking, { status: to });
 };
 
-const cancelMyBooking = async (id: number, user: AuthUser) => {
+// Hủy đơn, trả cọc online: chỉ dành cho chủ đơn. Admin thao tác hộ khách thì dùng route /admin.
+const getOwnBooking = async (id: number, user: AuthUser) => {
   const booking = await getBookingById(id, user);
-  // Route này chỉ dành cho chủ đơn, admin hủy hộ khách thì dùng route /admin
   if (booking.userId !== user.id) {
     throw new AppError(403, 'Bạn không có quyền với đơn đặt phòng này');
   }
+  return booking;
+};
+
+const cancelMyBooking = async (id: number, user: AuthUser) => {
+  const booking = await getOwnBooking(id, user);
   await changeStatus(booking, 'CANCELLED');
+  return getBookingById(id, user);
+};
+
+// KHÁCH TRẢ CỌC ONLINE (GIẢ LẬP): không có tiền thật, khách tự chọn kết quả ở trang giả lập.
+// Với cổng thanh toán thật thì KHÔNG được tin kết quả do trình duyệt gửi lên như thế này,
+// mà phải nhận kết quả từ cổng và kiểm tra chữ ký.
+const payDeposit = async (id: number, result: PayDepositInput['result'], user: AuthUser) => {
+  const booking = await getOwnBooking(id, user);
+  if (!canChangePayment(booking, 'DEPOSITED')) {
+    throw new AppError(409, 'Đơn này không cần hoặc không còn trả cọc được nữa');
+  }
+
+  const success = result === 'SUCCESS';
+  const now = new Date();
+  const payment = {
+    method: 'ONLINE',
+    amount: booking.depositAmount, // số tiền lấy từ đơn trong DB, không nhận từ client
+    status: success ? 'PAID' : 'FAILED',
+    paidAt: success ? now : null,
+  } satisfies Prisma.PaymentUncheckedUpdateInput;
+
+  // Đơn và giao dịch phải được ghi CÙNG NHAU: lỗi ở bước nào thì cả hai đều không được lưu,
+  // không bao giờ có chuyện "đã ghi nhận tiền mà đơn vẫn báo chưa cọc".
+  await prisma.$transaction(async (tx) => {
+    // Cập nhật đơn TRƯỚC, kể cả khi trả thất bại: dòng của đơn bị khóa tới hết transaction,
+    // nên bấm trả 2 lần cùng lúc thì lần sau phải chờ, rồi thấy đơn đã đổi và nhận 409.
+    await updateIfUnchanged(
+      booking,
+      success ? { paymentStatus: 'DEPOSITED', depositPaidAt: now } : { paymentStatus: 'UNPAID' },
+      tx,
+    );
+    // Mỗi đơn chỉ có 1 dòng Payment (bookingId unique). Lần trước thất bại thì ghi đè dòng cũ.
+    await tx.payment.upsert({
+      where: { bookingId: id },
+      create: { bookingId: id, ...payment },
+      update: payment,
+    });
+  });
   return getBookingById(id, user);
 };
 
@@ -268,12 +314,26 @@ const updatePaymentStatus = async (id: number, to: BookingPaymentStatus, admin: 
   }
 
   const now = new Date();
-  await updateIfUnchanged(booking, {
-    paymentStatus: to,
-    // undefined thì Prisma bỏ qua, nên mỗi bước chỉ ghi đúng mốc thời gian của bước đó
-    depositPaidAt: to === 'DEPOSITED' ? now : undefined,
-    paidAt: to === 'PAID' ? now : undefined,
-    refundedAt: to === 'REFUNDED' ? now : undefined,
+  await prisma.$transaction(async (tx) => {
+    await updateIfUnchanged(
+      booking,
+      {
+        paymentStatus: to,
+        // undefined thì Prisma bỏ qua, nên mỗi bước chỉ ghi đúng mốc thời gian của bước đó
+        depositPaidAt: to === 'DEPOSITED' ? now : undefined,
+        paidAt: to === 'PAID' ? now : undefined,
+        refundedAt: to === 'REFUNDED' ? now : undefined,
+      },
+      tx,
+    );
+    // Cọc từng trả online thì giao dịch đó cũng phải thành "đã hoàn".
+    // Cọc chuyển khoản hoặc tại quầy không có dòng Payment nào nên lệnh này không đổi gì.
+    if (to === 'REFUNDED') {
+      await tx.payment.updateMany({
+        where: { bookingId: id, status: 'PAID' },
+        data: { status: 'REFUNDED' },
+      });
+    }
   });
   return getBookingById(id, admin);
 };
@@ -285,6 +345,7 @@ export {
   getBookedRooms,
   getBookingById,
   cancelMyBooking,
+  payDeposit,
   updateBookingStatus,
   updatePaymentStatus,
 };

@@ -6,7 +6,11 @@ import * as roomType from '../controllers/roomType.controller';
 import { requireAuth } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { loginSchema, registerSchema } from '../validators/auth.validator';
-import { bookingQuerySchema, createBookingSchema } from '../validators/booking.validator';
+import {
+  bookingQuerySchema,
+  createBookingSchema,
+  payDepositSchema,
+} from '../validators/booking.validator';
 import { idParamSchema } from '../validators/common.validator';
 import { roomTypeDetailQuerySchema, roomTypeQuerySchema } from '../validators/roomType.validator';
 
@@ -46,6 +50,12 @@ router.patch(
   requireAuth,
   validate({ params: idParamSchema }),
   booking.cancelMyBooking,
+);
+router.post(
+  '/bookings/:id/payments',
+  requireAuth,
+  validate({ params: idParamSchema, body: payDepositSchema }),
+  booking.payDeposit,
 );
 
 export default router;
