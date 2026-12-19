@@ -70,6 +70,11 @@ Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu **trong 
 | DC06 | Khách hủy đơn phòng 302 | Hộp xác nhận ghi hoàn 484.500. Đơn hiện "Chờ hoàn cọc" | |
 | DC07 | Admin bấm "Đã hoàn cọc" cho đơn ở DC06 | Đơn hiện "Đã hoàn cọc", không còn nút nào | |
 | DC08 | Lọc đơn theo trạng thái thanh toán "Chưa đặt cọc" | Chỉ hiện đơn chưa cọc | |
+| DC09 | Đặt phòng xong, bấm "Thanh toán cọc", bấm "Giả lập thất bại" | Báo thanh toán không thành công, vẫn còn nút để trả lại | |
+| DC10 | Bấm "Thanh toán" ở trang giả lập | Báo đã thanh toán tiền cọc. "Đơn của tôi" hiện "Đã đặt cọc", không còn nút thanh toán | |
+| DC11 | Mở lại địa chỉ trang thanh toán của đơn đã cọc | Báo đã thanh toán, không trả được lần 2 | |
+| DC12 | Đăng nhập khách khác, mở địa chỉ trang thanh toán đó | Báo không có quyền với đơn này | |
+| DC13 | Admin mở chi tiết đơn ở DC10 | Hình thức cọc là "Online", nút kế tiếp là "Xác nhận" | |
 
 ## Khuyến mãi dịp lễ
 

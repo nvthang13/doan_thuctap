@@ -81,6 +81,7 @@ Ví dụ: `GET /room-types?checkIn=2026-12-20&checkOut=2026-12-22&adults=2&child
 | GET | `/bookings` | Đơn của chính mình. Query: `status, page, limit` |
 | GET | `/bookings/:id` | Chủ đơn hoặc admin |
 | PATCH | `/bookings/:id/cancel` | Chủ đơn hủy, chỉ khi `PENDING` hoặc `CONFIRMED` |
+| POST | `/bookings/:id/payments` | Chủ đơn trả cọc online (giả lập). Body: `result` là `SUCCESS` hoặc `FAILED` |
 
 Body của `POST /bookings`:
 
@@ -92,6 +93,12 @@ Body của `POST /bookings`:
 - Phòng cụ thể, tiền giảm, tổng tiền và tiền cọc do server tự quyết định. Client có gửi `totalPrice` hay `discountAmount` cũng bị bỏ qua.
 - Vượt sức chứa thì trả 400 kèm ô sai (`adults` hoặc `children`). Hết phòng thì trả 409.
 
+`POST /bookings/:id/payments` là thanh toán **giả lập**, không có tiền thật:
+
+- Trả về đơn sau khi cập nhật. `SUCCESS` thì `paymentStatus` thành `DEPOSITED`; `FAILED` thì vẫn là `UNPAID` và được trả lại.
+- Số tiền do server lấy từ `depositAmount` của đơn.
+- Đơn đã cọc, đã hủy hoặc không cần cọc thì trả 409. Đơn của người khác thì trả 403.
+
 Các trường tiền của một đơn:
 
 | Trường | Ý nghĩa |
@@ -102,7 +109,7 @@ Các trường tiền của một đơn:
 | `depositAmount` | Tiền cọc, 30% của `totalPrice` |
 | `remainingAmount` | Số còn phải trả tại quầy, bằng 0 khi đã trả đủ hoặc đơn đã hủy |
 | `paymentStatus` | `UNPAID`, `DEPOSITED`, `PAID`, `REFUNDED` |
-| `depositPaidAt`, `paidAt`, `refundedAt` | Thời điểm admin xác nhận từng bước, chưa tới bước đó thì là `null` |
+| `depositPaidAt`, `paidAt`, `refundedAt` | Thời điểm ghi nhận từng bước (admin xác nhận, hoặc khách trả cọc online), chưa tới bước đó thì là `null` |
 
 ## Quản trị (bắt buộc `ADMIN`)
 

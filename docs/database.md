@@ -95,7 +95,7 @@ erDiagram
     }
 ```
 
-Bảng `Payment` và `Review` đã tạo sẵn cho hướng phát triển sau, phiên bản hiện tại chưa dùng. Tiền cọc được ghi nhận thủ công bằng `Booking.paymentStatus`.
+Bảng `Payment` lưu giao dịch trả cọc online (giả lập), mỗi đơn một dòng, trả lại sau khi thất bại thì ghi đè. Cọc chuyển khoản hoặc nộp tại quầy do admin xác nhận nên không có dòng `Payment`. Trạng thái tiền của đơn luôn xem ở `Booking.paymentStatus`. Bảng `Review` tạo sẵn cho hướng phát triển sau, phiên bản hiện tại chưa dùng.
 
 ## Các quyết định thiết kế
 
@@ -236,7 +236,7 @@ Hai luồng ghép lại, admin bấm lần lượt 5 nút cho một đơn:
 | Bước | Nút | Trạng thái đơn | Trạng thái tiền |
 | --- | --- | --- | --- |
 | 0 | (khách đặt) | Chờ xác nhận | Chưa đặt cọc |
-| 1 | Đã nhận cọc | Chờ xác nhận | Đã đặt cọc |
+| 1 | Đã nhận cọc (khách trả online thì tự qua bước này) | Chờ xác nhận | Đã đặt cọc |
 | 2 | Xác nhận | Đã xác nhận | Đã đặt cọc |
 | 3 | Nhận phòng | Đang ở | Đã đặt cọc |
 | 4 | Đã thu đủ | Đang ở | Đã thanh toán đủ |
@@ -245,6 +245,12 @@ Hai luồng ghép lại, admin bấm lần lượt 5 nút cho một đơn:
 Hủy đơn chỉ làm được ở bước 0 đến 2. Đơn đã cọc mà hủy thì phòng trống lại ngay, còn tiền hiện "Chờ hoàn cọc" cho tới khi admin bấm "Đã hoàn cọc". Luôn hoàn 100% tiền cọc.
 
 Phần tiền còn lại chỉ thu khi khách đã nhận phòng, nên không có đơn nào trả đủ rồi mới hủy. Đơn tạo trước khi có tính năng này có tiền cọc bằng 0, không bị bắt cọc.
+
+### Trả cọc online (giả lập)
+
+Một transaction gồm hai việc: đổi `Booking.paymentStatus` sang `DEPOSITED`, rồi ghi `Payment` với `method = ONLINE`, `status = PAID`. Một việc lỗi thì cả hai đều không được lưu. Đơn được cập nhật trước nên bị khóa, khách bấm trả nhiều lần cùng lúc thì chỉ một lần thành công.
+
+Kết quả giao dịch do khách tự chọn ở trang giả lập. Khi dùng cổng thanh toán thật, server phải nhận kết quả từ cổng và kiểm tra chữ ký, không tin kết quả do trình duyệt gửi lên.
 
 ### Hai người cùng sửa một đơn
 
