@@ -91,7 +91,7 @@ const otherColumns = [
 // Trả online thất bại rồi mới nộp tại quầy thì giao dịch vẫn còn, nhưng ở trạng thái FAILED
 const getDepositMethod = ({ depositPaidAt, payment }) => {
   if (!depositPaidAt) return null;
-  return payment && payment.status !== 'FAILED' ? 'Online' : 'Chuyển khoản hoặc tại quầy';
+  return payment && payment.status !== 'FAILED' ? 'Online (giả lập)' : 'Chuyển khoản hoặc tại quầy';
 };
 
 // Chi tiết hiện khi bấm dấu cộng ở đầu dòng. Mục nào chưa có thì bỏ qua.

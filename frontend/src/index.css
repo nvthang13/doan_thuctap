@@ -403,6 +403,13 @@ p {
   margin: 0 auto;
 }
 
+.deposit-qr {
+  width: 260px;
+  max-width: 100%;
+  aspect-ratio: 1; /* giữ chỗ sẵn để trang không bị giật khi ảnh tải xong */
+  align-self: center;
+}
+
 .payment-panel .page-title {
   margin: 0;
 }
