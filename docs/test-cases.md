@@ -75,6 +75,8 @@ Chuẩn bị: chạy backend và frontend, đã nạp dữ liệu mẫu **trong 
 | DC11 | Bật chế độ demo, bấm "Giả lập thất bại" rồi "Giả lập thành công" | Lần đầu báo không thành công, lần sau đơn thành "Đã đặt cọc" | |
 | DC12 | Đăng nhập khách khác, mở địa chỉ trang thanh toán đó | Báo không có quyền với đơn này | |
 | DC13 | Tắt chế độ demo, Postman: `POST /bookings/:id/payments` | Trả 403, đơn vẫn chưa cọc | |
+| DC14 | Mở sẵn trang thanh toán, giả lập giao dịch đúng số tiền và nội dung trong Test Mode của SePay | Trang tự báo đã thanh toán, đơn thành "Đã xác nhận" | |
+| DC15 | Như DC14 nhưng sai số tiền | Đơn vẫn chưa cọc, backend ghi log cần kiểm tra tay | |
 
 ## Khuyến mãi dịp lễ
 

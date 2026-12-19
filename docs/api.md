@@ -100,6 +100,13 @@ Body của `POST /bookings`:
 - Số tiền do server lấy từ `depositAmount` của đơn.
 - Đơn đã cọc, đã hủy hoặc không cần cọc thì trả 409. Đơn của người khác thì trả 403.
 
+### `POST /webhooks/sepay`
+
+SePay gọi khi tài khoản khách sạn có tiền vào. Không dùng JWT mà dùng header `Authorization: Apikey <SEPAY_API_KEY>`, sai khóa thì trả 401.
+
+- Nội dung chuyển khoản có mã đơn, đúng số tiền cọc và đơn đang chờ cọc: đơn thành `CONFIRMED`, `paymentStatus` thành `DEPOSITED`.
+- Không khớp (sai số tiền, không có mã đơn, đơn đã hủy...): vẫn trả 200 với `matched: false`, không đổi đơn, ghi log để admin kiểm tra.
+
 Các trường tiền của một đơn:
 
 | Trường | Ý nghĩa |

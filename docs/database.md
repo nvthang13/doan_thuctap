@@ -95,7 +95,7 @@ erDiagram
     }
 ```
 
-Bảng `Payment` lưu giao dịch trả cọc online (giả lập), mỗi đơn một dòng, trả lại sau khi thất bại thì ghi đè. Cọc chuyển khoản hoặc nộp tại quầy do admin xác nhận nên không có dòng `Payment`. Trạng thái tiền của đơn luôn xem ở `Booking.paymentStatus`. Bảng `Review` tạo sẵn cho hướng phát triển sau, phiên bản hiện tại chưa dùng.
+Bảng `Payment` lưu giao dịch trả cọc được ghi nhận tự động (chuyển khoản qua SePay, hoặc giả lập), mỗi đơn một dòng, trả lại sau khi thất bại thì ghi đè. Cọc do admin bấm xác nhận thì không có dòng `Payment`. Trạng thái tiền của đơn luôn xem ở `Booking.paymentStatus`. Bảng `Review` tạo sẵn cho hướng phát triển sau, phiên bản hiện tại chưa dùng.
 
 ## Các quyết định thiết kế
 
@@ -236,7 +236,7 @@ Hai luồng ghép lại, admin bấm lần lượt 5 nút cho một đơn:
 | Bước | Nút | Trạng thái đơn | Trạng thái tiền |
 | --- | --- | --- | --- |
 | 0 | (khách đặt) | Chờ xác nhận | Chưa đặt cọc |
-| 1 | Đã nhận cọc (khách trả online thì tự qua bước này) | Chờ xác nhận | Đã đặt cọc |
+| 1 | Đã nhận cọc (SePay báo có tiền thì tự qua bước 1 và 2) | Chờ xác nhận | Đã đặt cọc |
 | 2 | Xác nhận | Đã xác nhận | Đã đặt cọc |
 | 3 | Nhận phòng | Đang ở | Đã đặt cọc |
 | 4 | Đã thu đủ | Đang ở | Đã thanh toán đủ |
@@ -248,7 +248,10 @@ Phần tiền còn lại chỉ thu khi khách đã nhận phòng, nên không c�
 
 ### Trả cọc bằng mã QR
 
-Trang thanh toán hiện mã QR theo chuẩn VietQR, điền sẵn số tiền cọc và mã đơn (bỏ dấu gạch ngang vì ngân hàng thường xóa ký tự này, ô tìm đơn của admin nhận cả hai cách viết). Khách chuyển khoản thật vào tài khoản khách sạn. Hệ thống không kết nối với ngân hàng nên không tự biết tiền đã vào: admin kiểm tra tài khoản rồi bấm "Đã nhận cọc". Muốn tự động thì cần dịch vụ báo có giao dịch gọi về server, đây là hướng phát triển.
+Trang thanh toán hiện mã QR theo chuẩn VietQR, điền sẵn số tiền cọc và mã đơn (bỏ dấu gạch ngang vì ngân hàng thường xóa ký tự này, ô tìm đơn của admin nhận cả hai cách viết). Khách chuyển khoản thật vào tài khoản khách sạn. Có hai cách ghi nhận:
+
+- **Tự động:** SePay theo dõi tài khoản và gọi webhook về server. Đúng mã đơn và đúng số tiền cọc thì một transaction vừa ghi `Payment` (`BANK_TRANSFER`), vừa chuyển đơn sang `CONFIRMED` và `DEPOSITED`. SePay gửi trùng một giao dịch thì lần sau bị bỏ qua, vì đơn không còn ở `UNPAID`.
+- **Bằng tay:** khi chưa nối SePay hoặc giao dịch không khớp (sai số tiền, thiếu mã đơn), admin xem sao kê rồi bấm "Đã nhận cọc".
 
 ### Trả cọc online (giả lập)
 

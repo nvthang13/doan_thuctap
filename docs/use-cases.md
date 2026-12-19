@@ -52,19 +52,21 @@ Luồng ngoại lệ:
 
 | Mục | Nội dung |
 | --- | --- |
-| Tác nhân | Chủ đơn, quản trị viên |
+| Tác nhân | Chủ đơn, SePay (hệ thống báo có tiền), quản trị viên |
 | Điều kiện trước | Đơn ở trạng thái `PENDING`, chưa đặt cọc và có tiền cọc |
-| Kết quả | Trạng thái tiền chuyển sang `DEPOSITED`. Đơn vẫn chờ admin xác nhận |
+| Kết quả | Trạng thái tiền chuyển sang `DEPOSITED`, đơn sang `CONFIRMED` |
 
 Luồng chính:
 
 1. Khách bấm "Thanh toán cọc" sau khi đặt hoặc ở "Đơn của tôi".
 2. Hệ thống hiện mã QR có sẵn số tiền cọc và mã đơn.
 3. Khách quét mã và chuyển khoản bằng ứng dụng ngân hàng.
-4. Admin kiểm tra tài khoản ngân hàng, tìm đơn theo mã, bấm "Đã nhận cọc".
+4. SePay báo có tiền vào. Hệ thống khớp mã đơn và số tiền, nhận cọc, xác nhận đơn.
+5. Trang thanh toán của khách tự chuyển sang thông báo thành công.
 
 Luồng ngoại lệ:
 
+- Sai số tiền, thiếu mã đơn hoặc chưa nối SePay thì đơn giữ nguyên, admin xem sao kê, bấm "Đã nhận cọc" rồi "Xác nhận".
 - Không tải được mã QR thì khách chuyển khoản theo thông tin ghi trên trang.
 - Đơn đã hủy hoặc đã đặt cọc thì không hiện mã QR nữa.
 
