@@ -46,13 +46,12 @@ const formatRoomType = ({ _count, ...roomType }: RoomTypeRecord, hasDates: boole
 });
 
 const searchRoomTypes = async (query: RoomTypeQuery) => {
-  const { page, limit, adults, children, minPrice, maxPrice, sort } = query;
+  const { page, limit, adults, minPrice, maxPrice, sort } = query;
   const freeRoomWhere = toFreeRoomWhere(query);
 
   const where: Prisma.RoomTypeWhereInput = {
     // Cùng quy tắc sức chứa với findCapacityError, viết thành điều kiện truy vấn
-    maxAdults: { gte: adults },
-    capacity: { gte: adults + children },
+    capacity: { gte: adults },
     pricePerNight: { gte: minPrice, lte: maxPrice }, // undefined thì Prisma tự bỏ qua
     // "some": loại phòng phải có ÍT NHẤT 1 phòng còn trống trong khoảng ngày đã chọn
     rooms: freeRoomWhere && { some: freeRoomWhere },

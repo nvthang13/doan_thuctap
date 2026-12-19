@@ -90,8 +90,8 @@ model RoomType {
   name          String   @db.VarChar(255)
   description   String?  @db.Text
   pricePerNight Decimal  @db.Decimal(12, 0) // VND, không dùng Float cho tiền
-  capacity      Int // tổng số khách tối đa, tính cả người lớn và trẻ em
-  maxAdults     Int      @default(2) // số người lớn tối đa, luôn <= capacity
+  capacity      Int // số khách tối đa, chỉ tính người từ 12 tuổi
+  maxAdults     Int      @default(2) // KHÔNG còn dùng từ 19/12, giữ lại để không mất dữ liệu cũ
   bedType       String?  @db.VarChar(100)
   areaM2        Int?
   createdAt     DateTime @default(now())
@@ -138,9 +138,9 @@ model Booking {
   roomId         Int
   checkIn        DateTime             @db.Date // chỉ lưu ngày, tránh lệch múi giờ
   checkOut       DateTime             @db.Date
-  guests         Int // tổng khách = adults + children, server tự tính
-  adults         Int                  @default(1)
-  children       Int                  @default(0)
+  guests         Int // số khách tính vào sức chứa = adults (đơn trước 19/12 có cộng cả children)
+  adults         Int                  @default(1) // từ 12 tuổi
+  children       Int                  @default(0) // dưới 12 tuổi
   pricePerNight  Decimal              @db.Decimal(12, 0) // giá tại thời điểm đặt
   discountAmount Decimal              @default(0) @db.Decimal(12, 0) // tiền được giảm, chốt lúc đặt
   promotionId    Int?

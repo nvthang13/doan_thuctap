@@ -100,7 +100,7 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
       if (!roomType) throw new AppError(404, 'Không tìm thấy loại phòng');
 
       const { adults, children } = input;
-      const capacityError = findCapacityError(roomType, adults, children);
+      const capacityError = findCapacityError(roomType, adults);
       if (capacityError) throw new AppError(400, 'Dữ liệu không hợp lệ', [capacityError]);
 
       // Bước 1: khóa mọi phòng đang hoạt động của loại này. FOR UPDATE nghĩa là transaction khác
@@ -137,7 +137,7 @@ const createBooking = async (userId: number, input: CreateBookingInput) => {
           roomId: freeRoom.id,
           checkIn,
           checkOut,
-          guests: adults + children,
+          guests: adults, // trẻ dưới 12 tuổi không tính là khách
           adults,
           children,
           pricePerNight: roomType.pricePerNight,

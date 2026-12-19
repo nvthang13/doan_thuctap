@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BookingPaymentStatus, BookingStatus } from '@prisma/client';
+import { MAX_CHILDREN } from '../utils/bookingRules';
 import {
   checkDateRange,
   checkStayDates,
@@ -16,18 +17,19 @@ export const createBookingSchema = z
     roomTypeId: idSchema,
     checkIn: dateOnlySchema,
     checkOut: dateOnlySchema,
-    // Zod chỉ kiểm tra được từng con số. Tổng khách có vượt sức chứa hay không thì phải biết
+    // Zod chỉ kiểm tra được từng con số. Số khách có vượt sức chứa hay không thì phải biết
     // khách chọn phòng nào, nên việc đó nằm ở service (findCapacityError).
     adults: z
       .number()
       .int('Phải là số nguyên')
       .min(1, 'Phải có ít nhất 1 người lớn')
       .max(20, 'Số người lớn không hợp lệ'),
+    // Trẻ dưới 12 tuổi, không tính vào sức chứa
     children: z
       .number()
       .int('Phải là số nguyên')
       .min(0, 'Số trẻ em không được âm')
-      .max(20, 'Số trẻ em không hợp lệ')
+      .max(MAX_CHILDREN, `Mỗi phòng tối đa ${MAX_CHILDREN} trẻ dưới 12 tuổi`)
       .default(0),
     note: z.string().trim().max(500, 'Ghi chú tối đa 500 ký tự').optional(),
   })

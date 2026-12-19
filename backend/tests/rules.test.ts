@@ -90,16 +90,12 @@ describe('Trạng thái tiền', () => {
 });
 
 describe('Sức chứa', () => {
-  // R3: phòng 3 khách, tối đa 2 người lớn. null nghĩa là ở được, còn lại là ô bị báo lỗi
+  // R3: phòng 3 khách, chỉ đếm người từ 12 tuổi. null nghĩa là ở được, còn lại là ô bị báo lỗi
   it.each([
-    [1, 0, null],
-    [2, 1, null],
-    [1, 2, null],
-    [3, 0, 'adults'],
-    [2, 2, 'children'],
-    [1, 3, 'children'],
-  ])('%i người lớn + %i trẻ em => %s', (adults, children, expectedField) => {
-    const error = findCapacityError({ capacity: 3, maxAdults: 2 }, adults, children);
-    expect(error?.field ?? null).toBe(expectedField);
+    [1, null],
+    [3, null],
+    [4, 'adults'],
+  ])('%i người từ 12 tuổi => %s', (adults, expectedField) => {
+    expect(findCapacityError({ capacity: 3 }, adults)?.field ?? null).toBe(expectedField);
   });
 });
